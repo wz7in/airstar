@@ -34,9 +34,12 @@ Now, generate a plan based on the following inputs.
 **User Command:** [U]
 
 **Available APIs:**
+takeoff_api(): Initiates the drone's takeoff sequence.
 gesture_recognition_api(): Enters a listening mode to recognize hand gestures. Returns a history of recognized gestures upon completion.
 vqa_api(question): Answers a user's question based on visual context, user input.
 nearby_searching_api(object_name_with_attributes): Rotate 360 degrees to Find the location of a specified object, then moves the drone to approach the detected object.
+landing_api(): Initiates the drone's landing sequence.
+gesture_recognition_api(): Recognizes hand gestures and returns the detected gestures.
 
 **Execution History**: [H]
 """
