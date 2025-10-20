@@ -35,9 +35,8 @@ Now, generate a plan based on the following inputs.
 
 **Available APIs:**
 gesture_recognition_api(): Enters a listening mode to recognize hand gestures. Returns a history of recognized gestures upon completion.
-vqa_api(user_input): Answers a user's question based on visual context, user input.
-object_search_api(object_name_with_attributes): Finds the location of a specified object in the current view. Returns coordinates or null if not found.
-move_to_target_api(detection_result): Moves the drone to center on and approach the location of the detected object.
+vqa_api(question): Answers a user's question based on visual context, user input.
+nearby_searching_api(object_name_with_attributes): Rotate 360 degrees to Find the location of a specified object, then moves the drone to approach the detected object.
 
 **Execution History**: [H]
 """

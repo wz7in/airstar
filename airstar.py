@@ -7,6 +7,7 @@ import time
 import copy
 import base64
 import cv2
+import json
 import numpy as np
 from dds_cloudapi_sdk import Config
 from dds_cloudapi_sdk import Client
@@ -135,12 +136,6 @@ class AirStar:
 
         return vx, vy, vz
 
-    def vqa(self, question="describe the image"):
-        cv2.imwrite("vqa_input.png", self.frame)
-        answer = vqa(question, self.frame) # TODO history
-        cv2.imwrite("vqa_input2.png", self.frame)
-        return answer
-
     def grounding_detection(self, object_name_with_attributes, frame):
         api_path = "/v2/task/dinox/detection"
         api_body = {
@@ -159,22 +154,8 @@ class AirStar:
         task = V2Task(api_path=api_path, api_body=api_body)
         self.dino_client.run_task(task)
         return task.result.get("objects", None)
-    #============================================
-    #========== High level local APIs ===========
-    #============================================
-
-    def gesture_recognition_api(self):
-       self.mode = "gesture"
-       print("Switched to gesture recognition mode")
     
-    
-    def short_navigation(self, language_description):
-        success, det_result = self.search_target(language_description)
-        if success:
-            print("begin to navigate to target")
-            self.move_to_target_api(det_result)
         
-    
     def check_offset(self, bbox, img_width):
         box_center = (bbox[0,:] + bbox[1,:]) / 2
         horizontal_center = img_width / 2
@@ -209,8 +190,8 @@ class AirStar:
             init_det['frame'] = frame
             init_det["bbox"] = np.array([x1, y1, x2, y2]).astype(np.int32).reshape(2, 2)
 
-    
-    def move_to_target_api(self, init_det: dict):
+
+    def move_to_target(self, init_det: dict):
         # first rotate to face the target
         img_height, img_width = self.frame.shape[:2]
         self.rotate_to_object(init_det)
@@ -267,7 +248,7 @@ class AirStar:
                 
             self.tello.move_forward(20)
         
-        self.tello.land()
+        self.mode = "standby"
 
 
     def search_target(self, language_description: str, rot_interval=45):
@@ -302,6 +283,36 @@ class AirStar:
 
         return False, None
     
+
+    
+    #============================================
+    #============= High level APIs ==============
+    #============================================
+    def task_sequence_execution_api(self, user_command, execution_history=[]):
+        response = task_planning(user_command, execution_history)
+        procedure = json.loads(response)
+        for step in procedure["plan"]:
+            api_function = getattr(self, step["api_name"])
+            parameters = step["parameters"]
+            api_function(**parameters)
+
+    def vqa_api(self, question="describe the image"):
+        cv2.imwrite("vqa_input.png", self.frame)
+        answer = vqa(question, self.frame) # TODO history
+        cv2.imwrite("vqa_input2.png", self.frame)
+        return answer
+
+    def gesture_recognition_api(self):
+       self.mode = "gesture"
+       print("Switched to gesture recognition mode")
+    
+    def nearby_searching_api(self, language_description):
+        self.mode = "searching"
+        success, det_result = self.search_target(language_description)
+        if success:
+            print("begin to navigate to target")
+            self.move_to_target(det_result)
+
     #============================================
     #========= Monitor and Listeners ============
     #============================================
@@ -321,7 +332,10 @@ class AirStar:
                     cv2.rectangle(self.frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
 
     def gesture_listener(self):
-        while self.running and self.mode == "gesture":
+        while self.running:
+            if not self.mode == "gesture":
+                time.sleep(1)
+                continue
             class_name = self.parse_gesture()
             if class_name:
                 vx, vy, vz = self.move_by_command(class_name)
@@ -339,8 +353,8 @@ class AirStar:
         # llm_listener_thread = threading.Thread(target=self.llm_listener)
         battery_thread = threading.Thread(target=self.battery_monitor)
         monitor_thread = threading.Thread(target=self.visual_monitor)
-        vqa_thread = threading.Thread(target=self.vqa, args=("describe the image",))
-        # search_thread = threading.Thread(target=self.short_navigation, args=('bottle.',))
+        vqa_thread = threading.Thread(target=self.vqa_api, args=("describe the image",))
+        # search_thread = threading.Thread(target=self.short_navigation_api, args=('bottle.',))
         # llm_listener_thread.start()
         monitor_thread.start()
         battery_thread.start() 
