@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AirStar Drone Control</title>
+    <style>
+        /* --- General Layout --- */
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f0f2f5;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- 2x2 Grid Container --- */
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr;
+            grid-template-rows: 60vh 1fr;
+            gap: 20px;
+            width: 95%;
+            max-width: 1600px;
+            height: 95vh;
+            padding: 20px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            box-sizing: border-box; 
+        }
+
+        /* --- Common cell style --- */
+        .grid-cell {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        /* --- 1. Top-Left: Video --- */
+        .grid-cell.top-left {
+            grid-area: 1 / 1 / 2 / 2;
+            background: #000;
+            position: relative;
+        }
+        .top-left h1 {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 10;
+            color: white;
+            background: rgba(0,0,0,0.4);
+            margin: 0;
+            padding: 10px 15px;
+            border-radius: 8px 0 8px 0;
+            font-size: 1.2rem;
+            border: none;
+        }
+        .video-container {
+            width: 100%;
+            height: 100%;
+            aspect-ratio: unset;
+            border-radius: 8px;
+        }
+        #video-stream {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; 
+        }
+
+        /* --- 2. Top-Right: Logs --- */
+        .grid-cell.top-right {
+            grid-area: 1 / 2 / 2 / 3;
+            padding: 15px;
+        }
+        .top-right h2 {
+            margin-top: 0;
+            flex-shrink: 0;
+        }
+        .log-box {
+            flex-grow: 1;
+            min-height: 0;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: #333;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .log-box div { padding-bottom: 5px; border-bottom: 1px dashed #f0f0f0; }
+        .log-box .log-vqa {
+            background: #e6f7ff; border-left: 3px solid #007bff;
+            padding: 8px; margin: 5px 0; border-radius: 4px;
+        }
+        .log-box .log-vqa strong { color: #0056b3; }
+
+
+        /* --- 3. Bottom-Left: Status & Input --- */
+        .grid-cell.bottom-left {
+            grid-area: 2 / 1 / 3 / 2;
+            padding: 15px;
+            gap: 15px;
+        }
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            flex-shrink: 0;
+        }
+        .status-box {
+            padding: 15px;
+            border-radius: 8px;
+            background: #fff;
+            overflow: hidden; 
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            border-left: 5px solid #eee;
+        }
+        .status-box h2 {
+            margin: 0 0 10px 0; font-size: 1rem;
+            color: #555; border: none;
+        }
+        #task-status { font-size: 1.2rem; font-weight: bold; }
+        #task-status.idle { color: #28a745; }
+        #task-status.busy { color: #fd7e14; }
+        #task-status.disconnected { color: #dc3545; }
+        
+        #battery-level { font-size: 1.2rem; font-weight: bold; color: #007bff; }
+        
+        #current-api {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #6c757d;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .status-box.status-idle {
+            background-color: #e9f7ef; border-left-color: #28a745;
+        }
+        .status-box.status-busy {
+            background-color: #fffaf0; border-left-color: #fd7e14;
+        }
+        .status-box.status-disconnected {
+            background-color: #fef2f2; border-left-color: #dc3545;
+        }
+        .status-box.status-battery {
+            background-color: #e6f7ff; border-left-color: #007bff;
+        }
+        .status-box.status-api {
+            background-color: #f8f9fa; border-left-color: #6c757d;
+        }
+        
+        .task-input-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .task-input-container h2 {
+            margin: 0 0 10px 0;
+            border: none;
+            padding: 0;
+        }
+        #task-input {
+            flex-grow: 1;
+            width: 100%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            min-height: 100px;
+        }
+
+        /* --- 4. Bottom-Right: Buttons --- */
+        .grid-cell.bottom-right {
+            grid-area: 2 / 2 / 3 / 3;
+            padding: 15px;
+            gap: 15px;
+            justify-content: center;
+        }
+        button {
+            padding: 10px 15px; border: none; border-radius: 5px;
+            font-size: 1rem; font-weight: 500; cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            height: 60px;
+        }
+        .button-group button {
+            flex-grow: 1;
+            font-size: 1.1rem;
+        }
+        #send-task-btn { background-color: #007bff; color: white; }
+        #send-task-btn:hover { background-color: #0056b3; }
+        
+        #voice-btn { background-color: #6c757d; color: white; }
+        #voice-btn:hover { background-color: #5a6268; }
+        #voice-btn.recording {
+            background-color: #dc3545;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .emergency-container {
+            flex-grow: 1;
+            max-height: 120px;
+            display: flex;
+            flex-direction: column;
+        }
+        .emergency-container h2 {
+            margin: 0 0 10px 0;
+            border: none;
+            padding: 0;
+        }
+        #land-btn {
+            flex-grow: 1;
+            width: 100%;
+            background-color: #dc3545;
+            color: white;
+            margin-top: 0;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        #land-btn:hover { background-color: #c82333; }
+        
+        
+        /* (NEW) --- VQA Modal Styles --- */
+        .modal-backdrop {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            /* (MODIFIED) 使用 display: flex 来居中 */
+            justify-content: center;
+            align-items: center;
+        }
+        .modal {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .modal h2 { margin: 0; border: none; padding: 0; }
+        .modal p { margin: 0; color: #555; }
+        #vqa-modal-input {
+            width: 100%;
+            height: 80px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .modal-buttons button {
+            flex-grow: 1;
+            padding: 12px;
+            font-weight: bold;
+        }
+        #vqa-modal-speak-btn {
+            background-color: #6c757d;
+            color: white;
+            flex-grow: 0.5; /* "Speak" 按钮稍小 */
+        }
+        #vqa-modal-speak-btn.recording {
+            background-color: #dc3545;
+        }
+        #vqa-modal-submit-btn {
+            background-color: #007bff;
+            color: white;
+        }
+        #vqa-modal-submit-btn:hover {
+            background-color: #0056b3;
+        }
+        /* --- 结束 Modal Styles --- */
+        
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="grid-cell top-left">
+            <h1>AirStar Drone Control</h1>
+            <div class="video-container">
+                <img id="video-stream" alt="Video Stream Paused">
+            </div>
+        </div>
+        <div class="grid-cell top-right" id="sidebar">
+            <h2>Q&A and Task Logs</h2>
+            <div id="qa-log-box" class="log-box">
+                <div>Waiting for connection...</div>
+            </div>
+        </div>
+        <div class="grid-cell bottom-left">
+            <div class="status-grid">
+                <div class="status-box"> 
+                    <h2>TASK STATUS</h2>
+                    <div id="task-status" class="disconnected">DISCONNECTED</div>
+                </div>
+                <div class="status-box status-battery">
+                    <h2>BATTERY</h2>
+                    <div id="battery-level">--%</div>
+                </div>
+                <div class="status-box status-api">
+                    <h2>CURRENT API</h2>
+                    <div id="current-api">--</div>
+                </div>
+            </div>
+            <div class="task-input-container">
+                <h2 style="border: none; padding-bottom: 0;">Send Task</h2>
+                <textarea id="task-input" placeholder="e.g., Fly to the can and land beside it."></textarea>
+            </div>
+        </div>
+        <div class="grid-cell bottom-right">
+            <div class="button-group">
+                <button id="send-task-btn">Send Task</button>
+                <button id="voice-btn">🎤 Speak</button>
+            </div>
+            <div class="emergency-container">
+                <h2 style="border: none; padding-bottom: 0;">Emergency</h2>
+                <button id="land-btn">FORCE LAND & SHUTDOWN</button>
+            </div>
+        </div>
+    </div> <div id="vqa-modal-backdrop" class="modal-backdrop">
+        <div id="vqa-modal" class="modal">
+            <h2>Drone is asking for input</h2>
+            <p>Please provide a question for the VQA system (e.g., "What object is this?").</p>
+            <textarea id="vqa-modal-input" placeholder="Type or speak your question..."></textarea>
+            <div class="modal-buttons">
+                <button id="vqa-modal-speak-btn">🎤 Speak</button>
+                <button id="vqa-modal-submit-btn">Submit Question</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const wsUrl = `ws://${window.location.host}/ws`;
+            let ws;
+
+            // --- 主页面元素 ---
+            const videoStream = document.getElementById("video-stream");
+            const taskStatus = document.getElementById("task-status");
+            const batteryLevel = document.getElementById("battery-level");
+            const taskInput = document.getElementById("task-input");
+            const sendTaskBtn = document.getElementById("send-task-btn");
+            const landBtn = document.getElementById("land-btn");
+            const voiceBtn = document.getElementById("voice-btn");
+            const qaLogBox = document.getElementById("qa-log-box");
+            const currentApiEl = document.getElementById("current-api");
+            const taskStatusBox = taskStatus.closest('.status-box');
+            
+            // (NEW) --- VQA Modal 元素 ---
+            const vqaModalBackdrop = document.getElementById("vqa-modal-backdrop");
+            const vqaModalInput = document.getElementById("vqa-modal-input");
+            const vqaModalSpeakBtn = document.getElementById("vqa-modal-speak-btn");
+            const vqaModalSubmitBtn = document.getElementById("vqa-modal-submit-btn");
+            // ---
+            
+            function connect() {
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = () => {
+                    console.log("WebSocket connected");
+                    taskStatus.textContent = "IDLE";
+                    taskStatus.className = "idle";
+                    taskStatusBox.className = "status-box status-idle"; 
+                    addLog("Connected to drone server.");
+                    currentApiEl.textContent = "None"; 
+                };
+
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+
+                    switch (data.type) {
+                        case "video":
+                            videoStream.src = "data:image/jpeg;base64," + data.payload;
+                            break;
+                        
+                        case "status":
+                            taskStatus.textContent = data.payload;
+                            taskStatus.className = data.payload.toLowerCase();
+                            taskStatusBox.className = "status-box status-" + data.payload.toLowerCase();
+                            break;
+                        
+                        case "battery":
+                            batteryLevel.textContent = `${data.payload}%`;
+                            break;
+
+                        case "vqa_result":
+                            addVqaLog(data.question, data.answer);
+                            break;
+                        
+                        case "log":
+                            addLog(data.payload);
+                            break;
+                        
+                        case "current_api":
+                            currentApiEl.textContent = data.payload;
+                            break;
+                        
+                        // (NEW) --- 处理 VQA 请求 ---
+                        case "request_question":
+                            addLog("Drone is requesting a VQA question.");
+                            // 显示模态框
+                            vqaModalBackdrop.style.display = 'flex';
+                            vqaModalInput.focus(); // 自动聚焦
+                            break;
+                        // ---
+                    }
+                };
+
+                ws.onclose = () => {
+                    console.log("WebSocket disconnected. Reconnecting...");
+                    taskStatus.textContent = "DISCONNECTED";
+                    taskStatus.className = "disconnected";
+                    taskStatusBox.className = "status-box status-disconnected";
+                    currentApiEl.textContent = "--";
+                    videoStream.src = ""; 
+                    addLog("Connection lost. Attempting to reconnect in 3s...");
+                    setTimeout(connect, 3000); 
+                };
+
+                ws.onerror = (error) => {
+                    console.error("WebSocket error:", error);
+                    addLog("Connection error.");
+                    ws.close();
+                };
+            }
+
+            function addLog(message) {
+                // ... (函数保持不变)
+                const logEntry = document.createElement("div");
+                logEntry.textContent = `[LOG] ${message}`;
+                qaLogBox.appendChild(logEntry);
+                qaLogBox.scrollTop = qaLogBox.scrollHeight;
+            }
+
+            function addVqaLog(question, answer) {
+                // ... (函数保持不变)
+                const logEntry = document.createElement("div");
+                logEntry.className = "log-vqa";
+                logEntry.innerHTML = `<strong>Q:</strong> ${question}<br><strong>A:</strong> ${answer}`;
+                qaLogBox.appendChild(logEntry);
+                qaLogBox.scrollTop = qaLogBox.scrollHeight;
+            }
+
+            // --- 主任务发送 ---
+            function sendTask() {
+                // ... (函数保持不变)
+                const task = taskInput.value.trim();
+                if (task && ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: "task", payload: task }));
+                    addLog(`Sent Task: ${task}`);
+                    taskInput.value = "";
+                }
+            }
+            sendTaskBtn.addEventListener("click", sendTask);
+            taskInput.addEventListener("keypress", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendTask();
+                }
+            });
+
+            // --- 紧急降落 ---
+            landBtn.addEventListener("click", () => {
+                // ... (函数保持不变)
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    if (confirm("Are you sure you want to force land and shut down?")) {
+                        ws.send(JSON.stringify({ type: "land" }));
+                        addLog("Sent FORCE LAND command.");
+                    }
+                }
+            });
+
+            // --- (NEW) VQA Modal 提交逻辑 ---
+            function submitVqaQuestion() {
+                const question = vqaModalInput.value.trim();
+                if (question && ws && ws.readyState === WebSocket.OPEN) {
+                    // 发送新的消息类型
+                    ws.send(JSON.stringify({ type: "submit_question", payload: question }));
+                    addLog(`Sent VQA Question: ${question}`);
+                    // 隐藏模态框
+                    vqaModalBackdrop.style.display = 'none';
+                    vqaModalInput.value = ""; // 清空
+                } else if (!question) {
+                    alert("Please enter a question.");
+                }
+            }
+            vqaModalSubmitBtn.addEventListener("click", submitVqaQuestion);
+            // 也可以在模态框中按 Enter 提交
+            vqaModalInput.addEventListener("keypress", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    submitVqaQuestion();
+                }
+            });
+
+            // --- 主页面的语音识别 ---
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRecognition) {
+                const recognition = new SpeechRecognition();
+                recognition.continuous = false; 
+                recognition.lang = 'en-US'; 
+                recognition.interimResults = true; 
+                recognition.maxAlternatives = 1;
+                let isRecording = false; 
+
+                voiceBtn.addEventListener("click", () => {
+                    if (isRecording) { recognition.stop(); } else { recognition.start(); }
+                });
+                recognition.onstart = () => {
+                    isRecording = true;
+                    voiceBtn.classList.add("recording");
+                    voiceBtn.textContent = "Listening...";
+                };
+                recognition.onresult = (event) => {
+                    let interim_transcript = '';
+                    let final_transcript = '';
+                    for (let i = 0; i < event.results.length; ++i) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) { final_transcript += transcript; } 
+                        else { interim_transcript += transcript; }
+                    }
+                    taskInput.value = final_transcript + interim_transcript; // 实时更新主输入框
+                };
+                recognition.onend = () => {
+                    isRecording = false;
+                    voiceBtn.classList.remove("recording");
+                    voiceBtn.textContent = "🎤 Speak";
+                    const final_text = taskInput.value.trim();
+                    if (final_text) {
+                        addLog(`Voice detected (final): ${final_text}`);
+                        sendTask(); // 自动发送主任务
+                    }
+                };
+                recognition.onerror = (event) => {
+                    isRecording = false;
+                    addLog(`Speech recognition error: ${event.error}`);
+                    voiceBtn.classList.remove("recording");
+                    voiceBtn.textContent = "🎤 Speak";
+                };
+
+                // (NEW) --- VQA Modal 的语音识别 ---
+                // (我们为模态框创建一个新的实例，以避免逻辑冲突)
+                const modalRecognition = new SpeechRecognition();
+                modalRecognition.continuous = false;
+                modalRecognition.lang = 'en-US';
+                modalRecognition.interimResults = true;
+                modalRecognition.maxAlternatives = 1;
+                let isModalRecording = false;
+
+                vqaModalSpeakBtn.addEventListener("click", () => {
+                    if (isModalRecording) { modalRecognition.stop(); } 
+                    else { modalRecognition.start(); }
+                });
+                modalRecognition.onstart = () => {
+                    isModalRecording = true;
+                    vqaModalSpeakBtn.classList.add("recording");
+                    vqaModalSpeakBtn.textContent = "Listening...";
+                };
+                modalRecognition.onresult = (event) => {
+                    let interim_transcript = '';
+                    let final_transcript = '';
+                    for (let i = 0; i < event.results.length; ++i) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) { final_transcript += transcript; } 
+                        else { interim_transcript += transcript; }
+                    }
+                    vqaModalInput.value = final_transcript + interim_transcript; // 实时更新模态框输入
+                };
+                modalRecognition.onend = () => {
+                    isModalRecording = false;
+                    vqaModalSpeakBtn.classList.remove("recording");
+                    vqaModalSpeakBtn.textContent = "🎤 Speak";
+                    // 模态框的语音不自动提交，等待用户点击 "Submit"
+                };
+                modalRecognition.onerror = (event) => {
+                    isModalRecording = false;
+                    addLog(`Modal speech error: ${event.error}`);
+                    vqaModalSpeakBtn.classList.remove("recording");
+                    vqaModalSpeakBtn.textContent = "🎤 Speak";
+                };
+
+            } else {
+                voiceBtn.disabled = true;
+                voiceBtn.textContent = "Voice N/A";
+                vqaModalSpeakBtn.disabled = true;
+                vqaModalSpeakBtn.textContent = "Voice N/A";
+                addLog("Web Speech API not supported in this browser.");
+            }
+
+            // 初始连接
+            connect();
+        });
+    </script>
+</body>
+</html>

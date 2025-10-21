@@ -320,6 +320,7 @@ class AirStar:
                 api_function = getattr(self, step["api_name"])
                 parameters = step["parameters"]
                 api_function(**parameters)
+                time.sleep(2) # 每步间隔1秒，确保稳定
 
         except Exception as e:
             print(f"Error during task execution: {e}")
@@ -561,4 +562,5 @@ class AirStar:
 if __name__ == "__main__":
     airstar = AirStar()
     initial_cmd = "Recognize hand gestures to control the drone's height, fly to the white pot with plant in it, deescribe it, and then land beside it."
+    # initial_cmd = "Fly to the can and land beside it."
     airstar.run(initial_cmd)
