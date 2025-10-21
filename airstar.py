@@ -14,10 +14,16 @@ from vit_track import VitTrack
 from gpt import vqa, task_planning
 
 token_pools_used = [
-    "e623f88671b2bd0a6702966b1acfd57c",
+    '2ea790b2d4a0798b696c7fb851640bdb',
+    '1dd335327a9b74a20173120abd48304a',
+    '18484bc8d68e36170f419ba4ee828002',
+    'c2fc8378b3cc5d0e8d2accc5fe73ec69',
+    '1cdfdedec1463e2e5763b441b6195f38',
+    '05462ec0bf5c064a4a3d1e029cad9b82',
+    'a43da2e175c898f55b045c1a0d59bb22'
 ]
 
-token = "92a3c1740f21c47228d63a6a55c26029"
+token = "2ea790b2d4a0798b696c7fb851640bdb"
 config = Config(token)
 
 import os
@@ -182,8 +188,8 @@ class AirStar:
         bbox = (bbox[0,0], bbox[0,1], w_box, h_box)  # x, y, w, h
         self.tracker.init(init_frame, bbox)
 
-        # self.tello.send_rc_control(0, 10, 0, 0)
-        while self.running:
+        self.tello.send_rc_control(0, 30, 0, 0)
+        while True:
             frame = self.get_frame()
             success, (x, y, w, h), score = self.tracker.infer(frame)
             self.box = (x, y, x+w, y+h)
@@ -206,7 +212,9 @@ class AirStar:
             offset = self.check_offset(bbox, img_width)
             if abs(offset) > img_width * 0.1:
                 print("Adjusting orientation to the target")
+                self.tello.send_rc_control(0, 0, 0, 0)
                 self.rotate_to_object({"bbox": self.box})
+                self.tello.send_rc_control(0, 30, 0, 0)
                 continue
                 
             if abs(offset) > img_width * 0.2:
@@ -216,7 +224,9 @@ class AirStar:
                 self.tracker.init(init_det["frame"], init_det['bbox'])
                 continue
                 
-            self.tello.move_forward(20)
+            # self.tello.move_forward(20)
+        self.tello.send_rc_control(0, 0, 0, 0)
+            
         
         self.mode = "standby"
 
@@ -226,7 +236,12 @@ class AirStar:
         self.language_description = language_description + '.'
         while self.running and total_interval < 360:
             frame = self.get_frame()
-            det_results = self.grounding_detection(language_description, frame)
+            try:
+                det_results = self.grounding_detection(language_description, frame)
+            except RuntimeError as e:
+                if 'Quota' in str(e):
+                    print("DINO-X Quota exceeded, waiting for 60 seconds...")
+                    exit()
             
             if det_results is None or len(det_results) == 0:
                 print("Target not found, rotating...")
@@ -269,9 +284,7 @@ class AirStar:
             api_function(**parameters)
 
     def vqa_api(self, question="describe the image"):
-        # cv2.imwrite("vqa_input.png", self.frame)
         answer = vqa(question, self.frame) # TODO history
-        # cv2.imwrite("vqa_input2.png", self.frame)
         return answer
 
     def gesture_recognition_api(self):
@@ -286,8 +299,8 @@ class AirStar:
     def nearby_searching_api(self, object_name_with_attributes):
         self.mode = "searching"
         print(self.tello.get_distance_tof())
-        if self.tello.get_distance_tof() > 10:
-            self.tello.move_down(self.tello.get_height() - 10)
+        if self.tello.get_distance_tof() > 20:
+            self.tello.move_down(self.tello.get_distance_tof() - 20)
         
         success, det_result = self.search_target(object_name_with_attributes)
         if success:
@@ -323,23 +336,13 @@ class AirStar:
     
     def run(self, instruction):
         
-        # llm_listener_thread = threading.Thread(target=self.llm_listener)
         battery_thread = threading.Thread(target=self.battery_monitor)
         monitor_thread = threading.Thread(target=self.visual_monitor)
         task_thread = threading.Thread(target=self.task_sequence_execution_api, args=(instruction, []))
-        # vqa_thread = threading.Thread(target=self.vqa_api, args=("describe the image",))
-        # search_thread = threading.Thread(target=self.short_navigation_api, args=('bottle.',))
-        # llm_listener_thread.start()
+
         monitor_thread.start()
         battery_thread.start() 
         task_thread.start()
-        # vqa_thread.start()
-        # search_thread.start()
-        # self.search_target('bottle.')
-        # self.takeoff()
-        # gesture_thread = threading.Thread(target=self.gesture_listener)
-        # gesture_thread.start()
-        # self.gesture_recognition_api()
         
         try:
             while True:
@@ -360,5 +363,10 @@ if __name__ == "__main__":
     airstar = AirStar()
     # airstar.run("Fly to the bottle, and describe it, and then land beside the white pot with plant in it")
     airstar.run("Recognize hand gestures to control the drone's height, fly to the white pot with plant in it, deescribe it, and then land beside it.")
-    # airstar.tello.takeoff()
-    # airstar.search_target('bottle.')
+
+    
+    # airstar = AirStar()
+    # airstar.takeoff()
+    # airstar.tello.send_rc_control(0, 20, 0, 0)
+    # time.sleep(7)
+    # airstar.land()
