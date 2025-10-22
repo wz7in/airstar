@@ -609,6 +609,62 @@ class AirStar:
                 time.sleep(1)
         print("Battery monitor stopped.") # 服务器日志
 
+    def position_monitor(self):
+        """监控无人机位置并发送轨迹数据"""
+        # 使用速度积分的相对位置（以速度单位为基准，通常为 cm）
+        rel_x = 0.0
+        rel_y = 0.0
+        last_time = time.time()
+
+        while self.running:
+            try:
+                now = time.time()
+                dt = max(0.0, now - last_time)
+                last_time = now
+
+                # 从无人机读取速度（单位通常为 cm/s）
+                vx = self.tello.get_speed_x()
+                vy = self.tello.get_speed_y()
+
+                # 简单积分得到相对位移
+                if vx is not None:
+                    rel_x += float(vx) * dt
+                if vy is not None:
+                    rel_y += float(vy) * dt
+
+                # 高度与航向角尽量从传感器读取（若不可用则回退为 0）
+                try:
+                    z = float(self.tello.get_height())
+                except Exception:
+                    z = 0.0
+                try:
+                    yaw = float(self.tello.get_yaw())
+                except Exception:
+                    yaw = 0.0
+
+                # 发送位置数据到队列（x/y 为相对位移累计值）
+                position_data = {
+                    "type": "position",
+                    "payload": {
+                        "x": rel_x,
+                        "y": rel_y,
+                        "z": z,
+                        "yaw": yaw,
+                        "timestamp": now
+                    }
+                }
+                print(position_data)
+                self.send_status(position_data)
+
+            except Exception as e:
+                print(f"Position monitor error: {e}") # 服务器日志
+
+            # 每0.5秒更新一次位置
+            for _ in range(5):
+                if not self.running: break
+                time.sleep(0.1)
+        print("Position monitor stopped.") # 服务器日志
+
     def visual_monitor(self):
         while self.running: 
             try:
@@ -657,9 +713,11 @@ class AirStar:
         
         self.battery_thread = threading.Thread(target=self.battery_monitor)
         self.monitor_thread = threading.Thread(target=self.visual_monitor)
+        self.position_thread = threading.Thread(target=self.position_monitor)
         
         self.monitor_thread.start()
         self.battery_thread.start()
+        self.position_thread.start()
         print("Monitoring threads started.") # 服务器日志
     
     def stop_monitoring_threads(self):
@@ -669,4 +727,6 @@ class AirStar:
             self.monitor_thread.join()
         if hasattr(self, 'battery_thread') and self.battery_thread.is_alive():
             self.battery_thread.join()
+        if hasattr(self, 'position_thread') and self.position_thread.is_alive():
+            self.position_thread.join()
         print("Monitoring threads stopped.") # 服务器日志

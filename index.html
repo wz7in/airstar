@@ -10,7 +10,9 @@
             height: 100%;
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #f0f2f5;
+            /* (MODIFIED) Dark theme background */
+            background-color: #0d0f1a;
+            color: #e0e0e0;
         }
         body {
             display: flex;
@@ -18,19 +20,21 @@
             align-items: center;
         }
 
-        /* --- 2x2 Grid Container --- */
+        /* --- 2x3 Grid Container --- */
         .container {
             display: grid;
-            grid-template-columns: 2fr 1.2fr;
+            grid-template-columns: 2fr 1fr 1fr;
             grid-template-rows: 60vh 1fr;
             gap: 20px;
             width: 95%;
-            max-width: 1600px;
+            max-width: 1800px;
             height: 95vh;
             padding: 20px;
-            background: #fff;
+            /* (MODIFIED) Dark container background and 'tech' glow */
+            background: #1a1c2a;
             border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 0 20px rgba(0, 191, 255, 0.2);
+            border: 1px solid #2a2f4a;
             box-sizing: border-box; 
         }
 
@@ -40,7 +44,8 @@
             flex-direction: column;
             overflow: hidden;
             border-radius: 8px;
-            background: #fafafa;
+            /* (MODIFIED) Dark cell background */
+            background: #1f2130;
         }
 
         /* --- 1. Top-Left: Video --- */
@@ -54,13 +59,116 @@
             top: 0; left: 0;
             z-index: 10;
             color: white;
-            background: rgba(0,0,0,0.4);
+            background: rgba(0,0,0,0.6);
             margin: 0;
             padding: 10px 15px;
             border-radius: 8px 0 8px 0;
             font-size: 1.2rem;
             border: none;
+            /* (NEW) Flex for logo alignment */
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
+        
+        /* (NEW) Task Progress Bar Styles */
+        .task-progress-container {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            z-index: 10;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 0 0 8px 8px;
+            display: none; /* Hidden by default */
+        }
+        
+        .task-progress-title {
+            color: #00bfff;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+        }
+        
+        .task-progress-bar {
+            display: flex;
+            gap: 2px;
+            height: 8px;
+            background: #2a2f4a;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .task-step {
+            flex: 1;
+            height: 100%;
+            background: #444;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .task-step.pending {
+            background: #444;
+        }
+        
+        .task-step.current {
+            background: var(--step-color, #00bfff);
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+        }
+        
+        .task-step.completed {
+            background: #28a745;
+        }
+        
+        .task-step.failed {
+            background: #dc3545;
+        }
+        
+        .task-step-label {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7rem;
+            color: #ccc;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .task-step:hover .task-step-label {
+            opacity: 1;
+        }
+        
+        .task-progress-info {
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        /* (NEW) Battery display in video area */
+        .battery-display {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00bfff;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border: 1px solid #00bfff;
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.3);
+        }
+        
+        /* (NEW) Logo styling */
+        .header-logo {
+            height: 25px; /* (!!) GANTI 'logo.png' dengan path ke logo Anda !! */
+            width: auto;
+        }
+
         .video-container {
             width: 100%;
             height: 100%;
@@ -73,143 +181,549 @@
             object-fit: contain; 
         }
 
-        /* --- 2. Top-Right: Logs --- */
+        /* --- 2. Top-Right: Dialog --- */
         .grid-cell.top-right {
             grid-area: 1 / 2 / 2 / 3;
             padding: 15px;
         }
-        .top-right h2 {
-            margin-top: 0;
-            flex-shrink: 0;
+        
+        /* --- 3. Top-Right-Right: Task Plan --- */
+        .grid-cell.top-right-right {
+            grid-area: 1 / 3 / 2 / 4;
+            padding: 15px;
         }
+        
+        /* --- 4. Bottom-Left: Input & Buttons --- */
+        .grid-cell.bottom-left {
+            grid-area: 2 / 1 / 3 / 2;
+            padding: 15px;
+            gap: 15px;
+            display: flex;
+            flex-direction: row;
+            position: relative;
+            z-index: 1000;
+        }
+        
+        /* --- 5. Bottom-Right-Left: Flight Trajectory --- */
+        .grid-cell.bottom-right-left {
+            grid-area: 2 / 2 / 3 / 3;
+            padding: 15px;
+        }
+        
+        /* --- 6. Bottom-Right-Right: Task Logs --- */
+        .grid-cell.bottom-right-right {
+            grid-area: 2 / 3 / 3 / 4;
+            padding: 15px;
+        }
+        .top-right h2 {
+            margin: 0 0 15px 0;
+            flex-shrink: 0;
+            /* (MODIFIED) Tech accent color */
+            color: #00bfff;
+            border-bottom: 1px solid #2a2f4a;
+            padding-bottom: 10px;
+        }
+        
+        /* --- Dialog Styles --- */
+        .dialog-container {
+            flex-grow: 1;
+            min-height: 0;
+            background: #0d0f1a;
+            border: 1px solid #2a2f4a;
+            border-radius: 5px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            max-height: 100%;
+        }
+        
+        .dialog-message {
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+            max-width: 100%;
+        }
+        
+        .dialog-message.user {
+            background: rgba(0, 191, 255, 0.1);
+            border-left: 3px solid #00bfff;
+            margin-left: 20px;
+        }
+        
+        .dialog-message.assistant {
+            background: rgba(40, 167, 69, 0.1);
+            border-left: 3px solid #28a745;
+            margin-right: 20px;
+        }
+        
+        .dialog-message .message-header {
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .dialog-message .message-content {
+            color: #e0e0e0;
+            line-height: 1.4;
+        }
+        
+        .dialog-message .vqa-question {
+            color: #00bfff;
+            font-weight: bold;
+        }
+        
+        .dialog-message .vqa-answer {
+            color: #28a745;
+        }
+        
+        /* --- 自定义滚动条样式 --- */
+        .dialog-container::-webkit-scrollbar,
+        .task-plan-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .dialog-container::-webkit-scrollbar-track,
+        .task-plan-container::-webkit-scrollbar-track {
+            background: #1f2130;
+            border-radius: 4px;
+        }
+        
+        .dialog-container::-webkit-scrollbar-thumb,
+        .task-plan-container::-webkit-scrollbar-thumb {
+            background: #00bfff;
+            border-radius: 4px;
+        }
+        
+        .dialog-container::-webkit-scrollbar-thumb:hover,
+        .task-plan-container::-webkit-scrollbar-thumb:hover {
+            background: #00a0cc;
+        }
+        
+        /* Firefox 滚动条样式 */
+        .dialog-container,
+        .task-plan-container {
+            scrollbar-width: thin;
+            scrollbar-color: #00bfff #1f2130;
+        }
+        
         .log-box {
             flex-grow: 1;
             min-height: 0;
-            background: #fff;
-            border: 1px solid #e0e0e0;
+            /* (MODIFIED) Dark log box */
+            background: #0d0f1a;
+            border: 1px solid #2a2f4a;
             border-radius: 5px;
             padding: 10px;
             font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
             font-size: 0.85rem;
             line-height: 1.6;
-            color: #333;
+            color: #c0c0c0; /* Light text */
             overflow-y: auto;
             white-space: pre-wrap;
             word-wrap: break-word;
         }
-        .log-box div { padding-bottom: 5px; border-bottom: 1px dashed #f0f0f0; }
+        .log-box div { padding-bottom: 5px; border-bottom: 1px dashed #2a2f4a; }
         .log-box .log-vqa {
-            background: #e6f7ff; border-left: 3px solid #007bff;
+            /* (MODIFIED) Dark VQA log style */
+            background: #1a2a3a; 
+            border-left: 3px solid #00bfff;
             padding: 8px; margin: 5px 0; border-radius: 4px;
         }
-        .log-box .log-vqa strong { color: #0056b3; }
+        .log-box .log-vqa strong { color: #00bfff; }
 
-
-        /* --- 3. Bottom-Left: Status & Input --- */
-        .grid-cell.bottom-left {
-            grid-area: 2 / 1 / 3 / 2;
-            padding: 15px;
-            gap: 15px;
-        }
-        .status-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 15px;
+        /* --- Task Plan Display Styles --- */
+        .top-right-right h2 {
+            margin: 0 0 15px 0;
             flex-shrink: 0;
-        }
-        .status-box {
-            padding: 15px;
-            border-radius: 8px;
-            background: #fff;
-            overflow: hidden; 
-            transition: background-color 0.3s ease, border-color 0.3s ease;
-            border-left: 5px solid #eee;
-        }
-        .status-box h2 {
-            margin: 0 0 10px 0; font-size: 1rem;
-            color: #555; border: none;
-        }
-        #task-status { font-size: 1.2rem; font-weight: bold; }
-        #task-status.idle { color: #28a745; }
-        #task-status.busy { color: #fd7e14; }
-        #task-status.disconnected { color: #dc3545; }
-        
-        #battery-level { font-size: 1.2rem; font-weight: bold; color: #007bff; }
-        
-        #current-api {
-            font-size: 1.2rem;
-            font-weight: bold;
-            color: #6c757d;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            color: #00bfff;
+            border-bottom: 1px solid #2a2f4a;
+            padding-bottom: 10px;
         }
         
-        .status-box.status-idle {
-            background-color: #e9f7ef; border-left-color: #28a745;
-        }
-        .status-box.status-busy {
-            background-color: #fffaf0; border-left-color: #fd7e14;
-        }
-        .status-box.status-disconnected {
-            background-color: #fef2f2; border-left-color: #dc3545;
-        }
-        .status-box.status-battery {
-            background-color: #e6f7ff; border-left-color: #007bff;
-        }
-        .status-box.status-api {
-            background-color: #f8f9fa; border-left-color: #6c757d;
-        }
-        
-        .task-input-container {
+        .task-plan-container {
             flex-grow: 1;
+            min-height: 0;
+            background: #0d0f1a;
+            border: 1px solid #2a2f4a;
+            border-radius: 5px;
+            padding: 15px;
+            overflow-y: auto;
+            max-height: 100%;
+            display: none; /* Hidden by default */
+        }
+        
+        .task-plan-step {
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #1f2130;
+            border-radius: 8px;
+            border-left: 4px solid #444;
+            transition: all 0.3s ease;
+        }
+        
+        .task-plan-step.current {
+            border-left-color: #00bfff;
+            background: rgba(0, 191, 255, 0.1);
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.2);
+        }
+        
+        .task-plan-step.completed {
+            border-left-color: #28a745;
+            background: rgba(40, 167, 69, 0.1);
+        }
+        
+        .task-plan-step.failed {
+            border-left-color: #dc3545;
+            background: rgba(220, 53, 69, 0.1);
+        }
+        
+        .task-plan-step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .task-plan-step-number {
+            background: #00bfff;
+            color: #0d0f1a;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .task-plan-step-name {
+            font-weight: bold;
+            color: #e0e0e0;
+            font-size: 0.9rem;
+        }
+        
+        .task-plan-step-status {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        
+        .task-plan-step-status.pending {
+            background: #444;
+            color: #aaa;
+        }
+        
+        .task-plan-step-status.current {
+            background: #00bfff;
+            color: #0d0f1a;
+        }
+        
+        .task-plan-step-status.completed {
+            background: #28a745;
+            color: white;
+        }
+        
+        .task-plan-step-status.failed {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .task-plan-step-params {
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-top: 5px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        
+        .task-plan-summary {
+            background: #1a2a3a;
+            border: 1px solid #2a2f4a;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 0.8rem;
+            color: #c0c0c0;
+        }
+        
+        .task-plan-summary h3 {
+            margin: 0 0 8px 0;
+            color: #00bfff;
+            font-size: 0.9rem;
+        }
+        
+        .task-plan-summary .summary-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        /* (NEW) Command Candidates Styles */
+        .command-candidates-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            max-width: 90vw;
+            background: #1f2130;
+            border: 2px solid #00bfff;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 40px rgba(0, 191, 255, 0.4);
+            z-index: 10001;
+            display: none;
+            max-height: 70vh;
+            overflow-y: auto;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .command-candidates-container.show {
+            opacity: 1;
+        }
+        
+        .command-candidates-container.fade-out {
+            opacity: 0;
+        }
+        
+        /* (NEW) Background overlay for candidates */
+        .command-candidates-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 10000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .command-candidates-overlay.show {
+            opacity: 1;
+        }
+        
+        /* (NEW) Trajectory Visualization Styles */
+        .trajectory-container {
             display: flex;
             flex-direction: column;
+            height: 100%;
+        }
+        
+        .trajectory-container h2 {
+            margin: 0 0 10px 0;
+            color: #00bfff;
+            font-size: 1rem;
+            border-bottom: 1px solid #2a2f4a;
+            padding-bottom: 8px;
+        }
+        
+        .trajectory-canvas-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0d0f1a;
+            border: 1px solid #2a2f4a;
+            border-radius: 8px;
+            padding: 10px;
+            min-height: 0;
+        }
+        
+        #trajectory-canvas {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            border: 1px solid #444;
+            border-radius: 4px;
+            cursor: crosshair;
+        }
+        
+        .trajectory-info {
+            margin-top: 8px;
+            font-size: 0.8rem;
+            color: #aaa;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        #position-info {
+            color: #00bfff;
+            font-weight: bold;
+        }
+        
+        #trajectory-stats {
+            color: #888;
+        }
+        
+        .command-candidates-header {
+            padding: 10px 15px;
+            background: #2a2f4a;
+            border-bottom: 1px solid #444;
+            font-weight: bold;
+            color: #00bfff;
+            font-size: 0.9rem;
+        }
+        
+        .command-candidate {
+            padding: 12px 15px;
+            border-bottom: 1px solid #2a2f4a;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+        }
+        
+        .command-candidate:hover {
+            background-color: rgba(0, 191, 255, 0.1);
+        }
+        
+        .command-candidate:last-child {
+            border-bottom: none;
+        }
+        
+        .command-candidate .command-title {
+            font-weight: bold;
+            color: #00bfff;
+            margin-bottom: 4px;
+        }
+        
+        .command-candidate .command-description {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+
+        .task-input-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            margin-right: 15px;
+            position: relative;
         }
         .task-input-container h2 {
             margin: 0 0 10px 0;
             border: none;
             padding: 0;
+            /* (MODIFIED) Tech accent color */
+            color: #00bfff;
         }
         #task-input {
             flex-grow: 1;
             width: 100%;
-            border: 1px solid #ccc;
+            /* (MODIFIED) Dark input */
+            background-color: #0d0f1a;
+            border: 1px solid #2a2f4a;
+            color: #e0e0e0;
             border-radius: 5px;
             padding: 10px;
             font-size: 1rem;
             box-sizing: border-box;
             min-height: 100px;
         }
-
-        /* --- 4. Bottom-Right: Buttons --- */
-        .grid-cell.bottom-right {
-            grid-area: 2 / 2 / 3 / 3;
-            padding: 15px;
-            gap: 15px;
+        textarea::placeholder {
+            color: #555;
+        }
+        
+        /* --- 小Send按钮样式 --- */
+        .send-button-small {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            width: 32px;
+            height: 32px;
+            background: #00bfff;
+            border: none;
+            border-radius: 50%;
+            color: #0d0f1a;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
             justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 191, 255, 0.3);
+            z-index: 10;
         }
+        
+        .send-button-small:hover {
+            background: #00a0cc;
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(0, 191, 255, 0.5);
+        }
+        
+        .send-button-small:active {
+            transform: scale(0.95);
+        }
+        /* (MODIFIED) Base button style */
         button {
-            padding: 10px 15px; border: none; border-radius: 5px;
-            font-size: 1rem; font-weight: 500; cursor: pointer;
-            transition: background-color 0.2s ease;
+            padding: 10px 15px; 
+            border: 2px solid #00bfff;
+            color: #00bfff;
+            background-color: transparent;
+            border-radius: 5px;
+            font-size: 1rem; 
+            font-weight: bold; /* Techy font */
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase; /* Techy text */
         }
+        button:hover {
+            background-color: rgba(0, 191, 255, 0.1);
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+        }
+        
         .button-group {
             display: flex;
+            flex-direction: column;
             gap: 10px;
-            height: 60px;
+            flex-shrink: 0;
+            width: 200px;
+            position: relative;
+            z-index: 10000;
         }
         .button-group button {
-            flex-grow: 1;
-            font-size: 1.1rem;
+            width: 100%;
+            font-size: 1rem;
+            height: 45px;
         }
-        #send-task-btn { background-color: #007bff; color: white; }
-        #send-task-btn:hover { background-color: #0056b3; }
         
-        #voice-btn { background-color: #6c757d; color: white; }
-        #voice-btn:hover { background-color: #5a6268; }
+        /* (MODIFIED) Primary button style */
+        #send-task-btn { 
+            background-color: #00bfff; 
+            color: #0d0f1a;
+            border-color: #00bfff;
+        }
+        #send-task-btn:hover { 
+            background-color: #00a0cc; 
+            border-color: #00a0cc;
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+        }
+        
+        /* (MODIFIED) Secondary button style */
+        #voice-btn { 
+            border-color: #6c757d;
+            color: #6c757d;
+        }
+        #voice-btn:hover { 
+            background-color: rgba(108, 117, 125, 0.1); 
+            color: #aaa;
+            border-color: #aaa;
+            box-shadow: none;
+        }
+        /* (MODIFIED) Recording button */
         #voice-btn.recording {
             background-color: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
             animation: pulse 1.5s infinite;
         }
         @keyframes pulse {
@@ -218,59 +732,59 @@
             100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
         }
 
-        .emergency-container {
-            flex-grow: 1;
-            max-height: 120px;
-            display: flex;
-            flex-direction: column;
-        }
-        .emergency-container h2 {
-            margin: 0 0 10px 0;
-            border: none;
-            padding: 0;
-        }
+        /* (MODIFIED) Emergency button */
         #land-btn {
-            flex-grow: 1;
-            width: 100%;
             background-color: #dc3545;
             color: white;
-            margin-top: 0;
-            padding: 15px;
-            font-size: 1.1rem;
-            font-weight: bold;
+            border-color: #dc3545;
         }
-        #land-btn:hover { background-color: #c82333; }
+        #land-btn:hover { 
+            background-color: #c82333; 
+            border-color: #c82333;
+            box-shadow: 0 0 10px rgba(220, 53, 69, 0.5);
+        }
         
         
-        /* (NEW) --- VQA Modal Styles --- */
+        /* (MODIFIED) --- VQA Modal Styles --- */
         .modal-backdrop {
             display: none; /* Hidden by default */
             position: fixed;
             z-index: 1000;
             left: 0; top: 0;
             width: 100%; height: 100%;
-            background-color: rgba(0,0,0,0.5);
-            /* (MODIFIED) 使用 display: flex 来居中 */
+            /* (MODIFIED) Darker backdrop */
+            background-color: rgba(0,0,0,0.8);
             justify-content: center;
             align-items: center;
         }
         .modal {
-            background-color: #fff;
+            /* (MODIFIED) Dark modal */
+            background-color: #1f2130;
+            border: 1px solid #00bfff;
+            box-shadow: 0 0 20px rgba(0, 191, 255, 0.3);
             padding: 25px;
             border-radius: 10px;
             width: 90%;
             max-width: 500px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
             display: flex;
             flex-direction: column;
             gap: 15px;
         }
-        .modal h2 { margin: 0; border: none; padding: 0; }
-        .modal p { margin: 0; color: #555; }
+        .modal h2 { 
+            margin: 0; 
+            border: none; 
+            padding: 0; 
+            color: #00bfff; /* Tech accent */
+        }
+        .modal p { margin: 0; color: #c0c0c0; } /* Light text */
+        
         #vqa-modal-input {
             width: 100%;
             height: 80px;
-            border: 1px solid #ccc;
+            /* (MODIFIED) Dark input */
+            background-color: #0d0f1a;
+            border: 1px solid #2a2f4a;
+            color: #e0e0e0;
             border-radius: 5px;
             padding: 10px;
             font-size: 1rem;
@@ -285,71 +799,352 @@
             padding: 12px;
             font-weight: bold;
         }
+        
+        /* (MODIFIED) Modal buttons */
         #vqa-modal-speak-btn {
-            background-color: #6c757d;
-            color: white;
-            flex-grow: 0.5; /* "Speak" 按钮稍小 */
+            background-color: transparent;
+            border-color: #6c757d;
+            color: #6c757d;
+            flex-grow: 0.5; 
+        }
+        #vqa-modal-speak-btn:hover {
+            background-color: rgba(108, 117, 125, 0.1);
+            color: #aaa;
+            border-color: #aaa;
+            box-shadow: none;
         }
         #vqa-modal-speak-btn.recording {
             background-color: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
         }
         #vqa-modal-submit-btn {
-            background-color: #007bff;
-            color: white;
+            background-color: #00bfff;
+            color: #0d0f1a;
+            border-color: #00bfff;
         }
         #vqa-modal-submit-btn:hover {
-            background-color: #0056b3;
+            background-color: #00a0cc;
+            border-color: #00a0cc;
+            box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
         }
         /* --- 结束 Modal Styles --- */
         
+    </style>
+    <style>
+        /* === Modern Apple-inspired Enhancements (non-breaking overrides) === */
+        :root {
+            --bg-start: #0b0d16;
+            --bg-end: #101426;
+            --panel: rgba(22, 24, 37, 0.6);
+            --panel-strong: rgba(28, 31, 48, 0.75);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.12);
+            --accent: #00bfff;
+            --accent-strong: #00a0cc;
+            --success: #28a745;
+            --danger: #dc3545;
+            --text: #e6e6f0;
+            --text-dim: #a8aec6;
+            --shadow-1: 0 10px 30px rgba(0,0,0,0.35);
+            --shadow-2: 0 20px 60px rgba(0,0,0,0.45);
+            --glass-blur: saturate(140%) blur(14px);
+            --radius: 14px;
+        }
+
+        html, body {
+            color: var(--text);
+            background:
+                radial-gradient(1200px 800px at 10% -10%, rgba(0, 191, 255, 0.06), transparent 60%),
+                radial-gradient(1000px 700px at 110% 10%, rgba(155, 89, 182, 0.05), transparent 55%),
+                linear-gradient(180deg, var(--bg-start), var(--bg-end));
+        }
+
+        .container {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: var(--shadow-1);
+        }
+
+        .grid-cell {
+            background: var(--panel-strong);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+
+        .top-left h1 {
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.55));
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-radius: 10px;
+            letter-spacing: 0.2px;
+        }
+
+        .header-logo { filter: drop-shadow(0 2px 8px rgba(0,0,0,0.45)); }
+
+        /* Buttons */
+        button {
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.25));
+            color: var(--text);
+            text-shadow: 0 1px 0 rgba(0,0,0,0.25);
+            box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 8px 20px rgba(0,0,0,0.25);
+        }
+        button:hover {
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.25));
+            transform: translateY(-1px);
+        }
+        button:active { transform: translateY(0); }
+        button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Primary and danger tweaks */
+        #send-task-btn { background: linear-gradient(180deg, var(--accent), var(--accent-strong)); color: #071018; }
+        #send-task-btn:hover { filter: brightness(1.02); }
+        #land-btn { background: linear-gradient(180deg, #e44a59, #c82333); border-color: rgba(255,255,255,0.12); }
+
+        /* Textareas, inputs */
+        #task-input,
+        #vqa-modal-input {
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(10,12,20,0.85), rgba(10,12,20,0.7));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        #task-input:focus,
+        #vqa-modal-input:focus {
+            border-color: rgba(0,191,255,0.35);
+            box-shadow: 0 0 0 4px rgba(0,191,255,0.12);
+            outline: none;
+        }
+
+        /* Dialog and logs */
+        .dialog-container,
+        .log-box,
+        .task-plan-container {
+            background: linear-gradient(180deg, rgba(8,10,18,0.7), rgba(8,10,18,0.85));
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+        .dialog-message.user { background: rgba(0,191,255,0.08); border-left: 3px solid var(--accent); }
+        .dialog-message.assistant { background: rgba(40,167,69,0.08); border-left: 3px solid var(--success); }
+
+        /* Progress bar */
+        .task-progress-container {
+            background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.7));
+            border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+        }
+        .task-progress-title { color: var(--accent); letter-spacing: 0.5px; }
+        .task-progress-bar { background: rgba(255,255,255,0.06); border: 1px solid var(--border); }
+        .task-step { position: relative; overflow: hidden; }
+        .task-step.current { box-shadow: 0 0 0 1px var(--border-strong) inset, 0 0 16px rgba(0,191,255,0.35); }
+        .task-step.completed { background: linear-gradient(180deg, rgba(40,167,69,0.9), rgba(40,167,69,0.7)); }
+        .task-step.failed { background: linear-gradient(180deg, rgba(220,53,69,0.9), rgba(220,53,69,0.7)); }
+        .task-step-label { color: var(--text-dim); backdrop-filter: blur(2px); }
+
+        /* Task plan */
+        .task-plan-step { border-left-width: 5px; }
+        .task-plan-step.current { box-shadow: 0 0 0 1px rgba(0,191,255,0.25) inset, 0 10px 24px rgba(0,191,255,0.12); }
+        .task-plan-step.completed { box-shadow: 0 0 0 1px rgba(40,167,69,0.25) inset; }
+        .task-plan-step.failed { box-shadow: 0 0 0 1px rgba(220,53,69,0.25) inset; }
+        .task-plan-step-number { background: var(--accent); color: #051018; }
+        .task-plan-step-name { color: var(--text); }
+        .task-plan-step-params { color: var(--text-dim); }
+        .task-plan-summary { background: linear-gradient(180deg, rgba(20,30,45,0.85), rgba(16,23,36,0.85)); border: 1px solid var(--border); }
+
+        /* Command candidates modal */
+        .command-candidates-container {
+            background: linear-gradient(180deg, rgba(24,26,41,0.85), rgba(24,26,41,0.7));
+            border: 1px solid var(--border-strong);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: var(--shadow-2);
+        }
+        .command-candidates-header { background: linear-gradient(180deg, rgba(42,47,74,0.9), rgba(42,47,74,0.7)); border-bottom: 1px solid var(--border-strong); }
+        .command-candidate { transition: transform 0.15s ease, background-color 0.2s ease; }
+        .command-candidate:hover { transform: translateX(2px); }
+        .command-candidates-overlay { background: rgba(0,0,0,0.6); }
+
+        /* Battery badge */
+        .battery-display {
+            border: 1px solid var(--border-strong);
+            background: linear-gradient(180deg, rgba(0,0,0,0.65), rgba(0,0,0,0.8));
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 18px rgba(0,191,255,0.25);
+        }
+
+        /* Trajectory */
+        .trajectory-canvas-container { background: linear-gradient(180deg, rgba(8,10,18,0.8), rgba(8,10,18,0.95)); border: 1px solid var(--border); }
+        #trajectory-canvas { border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; }
+        .trajectory-info { color: var(--text-dim); }
+        #position-info { color: var(--accent); }
+
+        /* Modal */
+        .modal-backdrop { background-color: rgba(0,0,0,0.75); }
+        .modal {
+            background: linear-gradient(180deg, rgba(28,33,48,0.85), rgba(22,26,41,0.9));
+            border: 1px solid var(--border-strong);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: var(--shadow-2);
+            border-radius: var(--radius);
+        }
+        #vqa-modal-submit-btn { background: linear-gradient(180deg, var(--accent), var(--accent-strong)); color: #071018; border-color: rgba(255,255,255,0.12); }
+        #vqa-modal-speak-btn { border-color: rgba(255,255,255,0.14); }
+        #vqa-modal-speak-btn.recording { box-shadow: 0 0 0 6px rgba(220,53,69,0.18); }
+
+        /* Micro-interactions */
+        .send-button-small {
+            background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+            color: #071018;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 6px 18px rgba(0,191,255,0.25);
+        }
+        .send-button-small:hover { filter: brightness(1.02); }
+
+        /* Subtle header and section accents */
+        .top-right h2,
+        .top-right-right h2,
+        .trajectory-container h2,
+        .bottom-right-right h2 {
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            text-shadow: 0 1px 0 rgba(0,0,0,0.25);
+        }
+
+        /* Button text improvements */
+        .button-group button {
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        
+        .button-group button:hover {
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+        }
+        
+        /* Send Task button text */
+        #send-task-btn {
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        /* Voice button emoji and text */
+        #voice-btn {
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        
+        /* Force Land button text */
+        #land-btn {
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        /* Send Task heading text */
+        .task-input-container h2 {
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
     </style>
 </head>
 <body>
 
     <div class="container">
         <div class="grid-cell top-left">
-            <h1>AirStar Drone Control</h1>
+            <h1>
+                <img src="/static/logo.png" alt="Logo" class="header-logo">
+                <span>AirStar Drone Control</span>
+            </h1>
             <div class="video-container">
                 <img id="video-stream" alt="Video Stream Paused">
+                <div id="battery-display" class="battery-display" style="display: none;">
+                    Battery: --%
+                </div>
+            </div>
+            <div id="task-progress-container" class="task-progress-container">
+                <div class="task-progress-title">Task Progress</div>
+                <div id="task-progress-bar" class="task-progress-bar">
+                    <!-- Task steps will be dynamically added here -->
+                </div>
+                <div id="task-progress-info" class="task-progress-info">
+                    Ready for new task
+                </div>
             </div>
         </div>
-        <div class="grid-cell top-right" id="sidebar">
-            <h2>Q&A and Task Logs</h2>
+        <div class="grid-cell top-right" id="dialog-area">
+            <h2>Dialog</h2>
+            <div id="dialog-container" class="dialog-container">
+                <div style="text-align: center; color: #666; padding: 20px;">
+                    No conversation yet
+                </div>
+            </div>
+        </div>
+        <div class="grid-cell top-right-right">
+            <h2>Task Plan</h2>
+            <div id="task-plan-container" class="task-plan-container">
+                <div style="text-align: center; color: #666; padding: 20px;">
+                    No task plan available
+                </div>
+                </div>
+                </div>
+        <div class="grid-cell bottom-left">
+            <div class="task-input-container">
+                <h2>Send Task</h2>
+                <textarea id="task-input" placeholder="e.g., Fly to the can and land beside it."></textarea>
+                <button id="send-small-btn" class="send-button-small" title="Send Message">→</button>
+            </div>
+            <div class="button-group">
+                <button id="select-task-btn">Select Task</button>
+                <button id="voice-btn">🎤 Speak</button>
+                <button id="land-btn">Force Land</button>
+            </div>
+        </div>
+        <div class="grid-cell bottom-right-left">
+            <div class="trajectory-container">
+                <h2>Flight Trajectory</h2>
+                <div class="trajectory-canvas-container">
+                    <canvas id="trajectory-canvas" width="400" height="300"></canvas>
+                    <div class="trajectory-info">
+                        <div id="position-info">Position: (0, 0, 0)</div>
+                        <div id="trajectory-stats">Distance: 0m | Points: 0</div>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align: center; padding: 10px;">
+                <button id="test-progress-btn" style="display: none;">Test Progress</button>
+            </div>
+        </div>
+        <div class="grid-cell bottom-right-right">
+            <h2>Task Logs</h2>
             <div id="qa-log-box" class="log-box">
                 <div>Waiting for connection...</div>
             </div>
         </div>
-        <div class="grid-cell bottom-left">
-            <div class="status-grid">
-                <div class="status-box"> 
-                    <h2>TASK STATUS</h2>
-                    <div id="task-status" class="disconnected">DISCONNECTED</div>
-                </div>
-                <div class="status-box status-battery">
-                    <h2>BATTERY</h2>
-                    <div id="battery-level">--%</div>
-                </div>
-                <div class="status-box status-api">
-                    <h2>CURRENT API</h2>
-                    <div id="current-api">--</div>
-                </div>
-            </div>
-            <div class="task-input-container">
-                <h2 style="border: none; padding-bottom: 0;">Send Task</h2>
-                <textarea id="task-input" placeholder="e.g., Fly to the can and land beside it."></textarea>
-            </div>
-        </div>
-        <div class="grid-cell bottom-right">
-            <div class="button-group">
-                <button id="send-task-btn">Send Task</button>
-                <button id="voice-btn">🎤 Speak</button>
-            </div>
-            <div class="emergency-container">
-                <h2 style="border: none; padding-bottom: 0;">Emergency</h2>
-                <button id="land-btn">FORCE LAND & SHUTDOWN</button>
-            </div>
-        </div>
-    </div> <div id="vqa-modal-backdrop" class="modal-backdrop">
+    </div> 
+    
+    <div id="vqa-modal-backdrop" class="modal-backdrop">
         <div id="vqa-modal" class="modal">
             <h2>Drone is asking for input</h2>
             <p>Please provide a question for the VQA system (e.g., "What object is this?").</p>
@@ -360,6 +1155,17 @@
             </div>
         </div>
     </div>
+    
+    <!-- (NEW) Command Candidates Overlay -->
+    <div id="command-candidates-overlay" class="command-candidates-overlay"></div>
+    <!-- Move candidates container to body root to avoid being covered by stacking contexts -->
+    <div id="command-candidates-container" class="command-candidates-container">
+        <div class="command-candidates-header">Select a Command</div>
+        <div id="command-candidates-list">
+            <!-- Command candidates will be dynamically added here -->
+        </div>
+    </div>
+    
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const wsUrl = `ws://${window.location.host}/ws`;
@@ -367,33 +1173,663 @@
 
             // --- 主页面元素 ---
             const videoStream = document.getElementById("video-stream");
-            const taskStatus = document.getElementById("task-status");
-            const batteryLevel = document.getElementById("battery-level");
+            const batteryDisplay = document.getElementById("battery-display");
             const taskInput = document.getElementById("task-input");
-            const sendTaskBtn = document.getElementById("send-task-btn");
+            const sendSmallBtn = document.getElementById("send-small-btn");
+            const selectTaskBtn = document.getElementById("select-task-btn");
             const landBtn = document.getElementById("land-btn");
             const voiceBtn = document.getElementById("voice-btn");
             const qaLogBox = document.getElementById("qa-log-box");
-            const currentApiEl = document.getElementById("current-api");
-            const taskStatusBox = taskStatus.closest('.status-box');
+            const testProgressBtn = document.getElementById("test-progress-btn");
             
-            // (NEW) --- VQA Modal 元素 ---
+            // --- 对话框元素 ---
+            const dialogContainer = document.getElementById("dialog-container");
+            
+            // --- 任务进度条元素 ---
+            const taskProgressContainer = document.getElementById("task-progress-container");
+            const taskProgressBar = document.getElementById("task-progress-bar");
+            const taskProgressInfo = document.getElementById("task-progress-info");
+            
+            // --- 任务规划显示元素 ---
+            const taskPlanContainer = document.getElementById("task-plan-container");
+            
+            // --- 候选命令元素 ---
+            const commandCandidatesContainer = document.getElementById("command-candidates-container");
+            const commandCandidatesList = document.getElementById("command-candidates-list");
+            const commandCandidatesOverlay = document.getElementById("command-candidates-overlay");
+            
+            // --- 轨迹可视化元素 ---
+            const trajectoryCanvas = document.getElementById("trajectory-canvas");
+            const positionInfo = document.getElementById("position-info");
+            const trajectoryStats = document.getElementById("trajectory-stats");
+            
+            // --- 任务进度条状态管理 ---
+            let currentTaskPlan = null;
+            let currentStepIndex = -1;
+            
+            // --- 轨迹可视化状态管理 ---
+            let trajectoryPoints = [];
+            let totalDistance = 0;
+            let startPosition = null;
+            let canvasContext = null;
+            // 轨迹缩放（像素/厘米）：值越小，显示范围越大
+            let trajectoryScale = 2.0;
+            // 网格大小
+            const gridSizePx = 20;
+            let originX = null;
+            let originY = null;
+            
+            // --- 候选命令数据 ---
+            const commandCandidates = [
+                {
+                    title: "Take Off",
+                    command: "Take off and hover",
+                    description: "无人机起飞并悬停"
+                },
+                {
+                    title: "Land",
+                    command: "Land the drone",
+                    description: "无人机降落"
+                },
+                {
+                    title: "Search Object",
+                    command: "Search for a red box and fly to it",
+                    description: "搜索红色盒子并飞向它"
+                },
+                {
+                    title: "Gesture Control",
+                    command: "Start gesture recognition mode",
+                    description: "启动手势识别模式"
+                },
+                {
+                    title: "Visual Question",
+                    command: "What do you see in the image?",
+                    description: "询问无人机看到了什么"
+                },
+                {
+                    title: "Fly to Location",
+                    command: "Fly to the center of the room",
+                    description: "飞到房间中央"
+                },
+                {
+                    title: "Follow Object",
+                    command: "Follow the moving object",
+                    description: "跟踪移动物体"
+                }
+            ];
+            
+            // 任务步骤颜色映射
+            const stepColors = {
+                'takeoff_api': '#00bfff',
+                'gesture_recognition_api': '#ff6b35',
+                'vqa_api': '#9b59b6',
+                'vqa_intime_api': '#9b59b6',
+                'nearby_searching_api': '#f39c12',
+                'landing_api': '#e74c3c',
+                'default': '#6c757d'
+            };
+            
+            // 创建任务进度条
+            function createTaskProgressBar(taskPlan) {
+                currentTaskPlan = taskPlan;
+                currentStepIndex = -1;
+                
+                // 清空现有进度条
+                taskProgressBar.innerHTML = '';
+                
+                if (!taskPlan || !taskPlan.plan || !Array.isArray(taskPlan.plan)) {
+                    taskProgressInfo.textContent = 'Invalid task plan';
+                    return;
+                }
+                
+                // 为每个步骤创建进度条元素
+                taskPlan.plan.forEach((step, index) => {
+                    const stepElement = document.createElement('div');
+                    stepElement.className = 'task-step pending';
+                    stepElement.dataset.stepIndex = index;
+                    stepElement.dataset.apiName = step.api_name;
+                    
+                    // 添加标签
+                    const label = document.createElement('div');
+                    label.className = 'task-step-label';
+                    label.textContent = step.api_name.replace('_api', '');
+                    stepElement.appendChild(label);
+                    
+                    // 设置颜色
+                    const color = stepColors[step.api_name] || stepColors.default;
+                    stepElement.style.setProperty('--step-color', color);
+                    
+                    taskProgressBar.appendChild(stepElement);
+                });
+                
+                // 显示进度条
+                taskProgressContainer.style.display = 'block';
+                updateTaskProgressInfo();
+                
+                // 同时创建任务规划显示
+                createTaskPlanDisplay(taskPlan);
+                updateTaskPlanOverallStatus('In Progress');
+            }
+            
+            // 更新当前步骤
+            function updateCurrentStep(apiName) {
+                if (!currentTaskPlan) return;
+                
+                // 重置所有步骤状态
+                const steps = taskProgressBar.querySelectorAll('.task-step');
+                steps.forEach(step => {
+                    step.className = 'task-step pending';
+                });
+                
+                // 找到当前步骤
+                const currentStep = Array.from(steps).find(step => 
+                    step.dataset.apiName === apiName
+                );
+                
+                if (currentStep) {
+                    currentStep.className = 'task-step current';
+                    currentStepIndex = parseInt(currentStep.dataset.stepIndex);
+                    
+                    // 标记之前的步骤为已完成
+                    for (let i = 0; i < currentStepIndex; i++) {
+                        const prevStep = steps[i];
+                        if (prevStep) {
+                            prevStep.className = 'task-step completed';
+                        }
+                    }
+                }
+                
+                updateTaskProgressInfo();
+                
+                // 同时更新任务规划显示
+                // 标记之前的步骤为已完成
+                for (let i = 0; i < currentStepIndex; i++) {
+                    const prevStep = currentTaskPlan.plan[i];
+                    if (prevStep) {
+                        updateTaskPlanStepStatus(prevStep.api_name, 'completed');
+                    }
+                }
+                
+                // 标记当前步骤为执行中
+                updateTaskPlanStepStatus(apiName, 'current');
+            }
+            
+            // 标记任务完成
+            function completeTask() {
+                const steps = taskProgressBar.querySelectorAll('.task-step');
+                steps.forEach(step => {
+                    if (step.className.includes('pending')) {
+                        step.className = 'task-step completed';
+                    }
+                });
+                updateTaskProgressInfo();
+                
+                // 同时更新任务规划显示
+                if (currentTaskPlan) {
+                    currentTaskPlan.plan.forEach(step => {
+                        updateTaskPlanStepStatus(step.api_name, 'completed');
+                    });
+                    updateTaskPlanOverallStatus('Completed');
+                }
+            }
+            
+            // 标记任务失败
+            function failTask() {
+                const steps = taskProgressBar.querySelectorAll('.task-step');
+                steps.forEach(step => {
+                    if (step.className.includes('current')) {
+                        step.className = 'task-step failed';
+                    }
+                });
+                updateTaskProgressInfo();
+                
+                // 同时更新任务规划显示
+                if (currentTaskPlan) {
+                    currentTaskPlan.plan.forEach(step => {
+                        const stepElement = taskPlanContainer.querySelector(`[data-api-name="${step.api_name}"]`);
+                        if (stepElement && stepElement.classList.contains('current')) {
+                            updateTaskPlanStepStatus(step.api_name, 'failed');
+                        }
+                    });
+                    updateTaskPlanOverallStatus('Failed');
+                }
+            }
+            
+            // 隐藏进度条
+            function hideTaskProgress() {
+                taskProgressContainer.style.display = 'none';
+                hideTaskPlanDisplay();
+                currentTaskPlan = null;
+                currentStepIndex = -1;
+            }
+            
+            // 更新进度信息
+            function updateTaskProgressInfo() {
+                if (!currentTaskPlan) {
+                    taskProgressInfo.textContent = 'Ready for new task';
+                    return;
+                }
+                
+                const totalSteps = currentTaskPlan.plan.length;
+                const completedSteps = currentStepIndex + 1;
+                const percentage = Math.round((completedSteps / totalSteps) * 100);
+                
+                if (currentStepIndex >= 0 && currentStepIndex < totalSteps) {
+                    const currentStep = currentTaskPlan.plan[currentStepIndex];
+                    taskProgressInfo.textContent = 
+                        `Step ${completedSteps}/${totalSteps} (${percentage}%): ${currentStep.api_name.replace('_api', '')}`;
+                } else {
+                    taskProgressInfo.textContent = `Task Progress: ${completedSteps}/${totalSteps} (${percentage}%)`;
+                }
+            }
+            
+            // --- 任务规划显示功能 ---
+            
+            // 创建任务规划显示
+            function createTaskPlanDisplay(taskPlan) {
+                if (!taskPlan || !taskPlan.plan || !Array.isArray(taskPlan.plan)) {
+                    taskPlanContainer.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">Invalid task plan</div>';
+                    return;
+                }
+                
+                // 创建摘要信息
+                const summary = createTaskPlanSummary(taskPlan);
+                
+                // 创建步骤列表
+                const stepsHtml = taskPlan.plan.map((step, index) => {
+                    return createTaskPlanStep(step, index, 'pending');
+                }).join('');
+                
+                taskPlanContainer.innerHTML = summary + stepsHtml;
+                taskPlanContainer.style.display = 'block';
+                
+                // 滚动到顶部显示完整内容
+                setTimeout(() => {
+                    taskPlanContainer.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    });
+                }, 100);
+            }
+            
+            // 创建任务规划摘要
+            function createTaskPlanSummary(taskPlan) {
+                const totalSteps = taskPlan.plan.length;
+                const estimatedTime = totalSteps * 2; // 假设每步2秒
+                
+                return `
+                    <div class="task-plan-summary">
+                        <h3>Task Summary</h3>
+                        <div class="summary-stats">
+                            <span>Total Steps: ${totalSteps}</span>
+                            <span>Est. Time: ${estimatedTime}s</span>
+                        </div>
+                        <div>Status: <span id="task-plan-overall-status">Ready</span></div>
+                    </div>
+                `;
+            }
+            
+            // 创建任务步骤元素
+            function createTaskPlanStep(step, index, status) {
+                const stepName = step.api_name.replace('_api', '').replace(/_/g, ' ');
+                const params = Object.keys(step.parameters).length > 0 ? 
+                    JSON.stringify(step.parameters, null, 2) : 'No parameters';
+                
+                return `
+                    <div class="task-plan-step ${status}" data-step-index="${index}" data-api-name="${step.api_name}">
+                        <div class="task-plan-step-header">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <div class="task-plan-step-number">${index + 1}</div>
+                                <div class="task-plan-step-name">${stepName}</div>
+                            </div>
+                            <div class="task-plan-step-status ${status}">${status}</div>
+                        </div>
+                        <div class="task-plan-step-params">${params}</div>
+                    </div>
+                `;
+            }
+            
+            // 更新任务规划步骤状态
+            function updateTaskPlanStepStatus(apiName, status) {
+                const stepElement = taskPlanContainer.querySelector(`[data-api-name="${apiName}"]`);
+                if (stepElement) {
+                    // 移除所有状态类
+                    stepElement.classList.remove('pending', 'current', 'completed', 'failed');
+                    // 添加新状态
+                    stepElement.classList.add(status);
+                    
+                    // 更新状态标签
+                    const statusElement = stepElement.querySelector('.task-plan-step-status');
+                    if (statusElement) {
+                        statusElement.textContent = status;
+                        statusElement.className = `task-plan-step-status ${status}`;
+                    }
+                    
+                    // 如果是当前步骤，滚动到该步骤
+                    if (status === 'current') {
+                        setTimeout(() => {
+                            stepElement.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'center'
+                            });
+                        }, 100);
+                    }
+                }
+            }
+            
+            // 更新整体任务状态
+            function updateTaskPlanOverallStatus(status) {
+                const statusElement = document.getElementById('task-plan-overall-status');
+                if (statusElement) {
+                    statusElement.textContent = status;
+                }
+            }
+            
+            // 隐藏任务规划显示
+            function hideTaskPlanDisplay() {
+                taskPlanContainer.style.display = 'none';
+                taskPlanContainer.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No task plan available</div>';
+            }
+            
+            // --- 轨迹可视化功能 ---
+            
+            // 初始化轨迹可视化
+            function initTrajectoryVisualization() {
+                canvasContext = trajectoryCanvas.getContext('2d');
+                // 根据当前渲染尺寸调整像素缓冲区，确保清晰绘制
+                const rect = trajectoryCanvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                trajectoryCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                trajectoryCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                // 使用 CSS 像素坐标系绘制
+                canvasContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const canvasW = trajectoryCanvas.clientWidth;
+                const canvasH = trajectoryCanvas.clientHeight;
+                canvasContext.fillStyle = '#000';
+                canvasContext.fillRect(0, 0, canvasW, canvasH);
+                
+                // 绘制网格
+                drawGrid();
+                
+                // 计算原点（将初始点居中）
+                const centerX = canvasW / 2;
+                const centerY = canvasH / 2;
+                originX = centerX;
+                originY = centerY;
+                // 绘制起始点（原点）
+                canvasContext.fillStyle = '#00bfff';
+                canvasContext.beginPath();
+                canvasContext.arc(originX, originY, 5, 0, 2 * Math.PI);
+                canvasContext.fill();
+                
+                // 标签
+                canvasContext.fillStyle = '#00bfff';
+                canvasContext.font = '12px Arial';
+                canvasContext.fillText('Start', originX + 10, originY - 5);
+            }
+
+            // 在窗口尺寸变化时自适应画布并重绘
+            function handleResize() {
+                if (!canvasContext) return;
+                const lastPoint = trajectoryPoints.length ? trajectoryPoints[trajectoryPoints.length - 1] : null;
+                initTrajectoryVisualization();
+                // 重新绘制已有轨迹
+                redrawTrajectory();
+                // 更新信息显示（使用最后一个有效点逆推近似位置不可行，这里保持不变）
+            }
+            
+            // 绘制网格
+            function drawGrid() {
+                const ctx = canvasContext;
+                const gridSize = 20;
+                const canvasW = trajectoryCanvas.clientWidth;
+                const canvasH = trajectoryCanvas.clientHeight;
+                
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 0.5;
+                
+                // 绘制垂直线
+                for (let x = 0; x <= canvasW; x += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvasH);
+                    ctx.stroke();
+                }
+                
+                // 绘制水平线
+                for (let y = 0; y <= canvasH; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvasW, y);
+                    ctx.stroke();
+                }
+            }
+            
+            // 更新轨迹
+            function updateTrajectory(position) {
+                if (!canvasContext) return;
+                
+                // 强制转换为数值，兼容字符串
+                let x = position.x, y = position.y, z = position.z;
+                x = typeof x === 'string' ? parseFloat(x) : x;
+                y = typeof y === 'string' ? parseFloat(y) : y;
+                z = typeof z === 'string' ? parseFloat(z) : z;
+                if (!isFinite(x) || !isFinite(y)) {
+                    try { console.warn('Invalid position payload:', position); } catch (_) {}
+                    return;
+                }
+                
+                // 设置起始位置
+                if (startPosition === null) {
+                    startPosition = { x, y, z };
+                }
+                
+                // 计算相对于起始位置的坐标
+                const relativeX = x - startPosition.x;
+                const relativeY = y - startPosition.y;
+                const relativeZ = z - startPosition.z;
+                
+                // 将坐标转换为画布坐标 (trajectoryScale 像素/厘米)
+                if (originX === null || originY === null) {
+                    const canvasW0 = trajectoryCanvas.clientWidth;
+                    const canvasH0 = trajectoryCanvas.clientHeight;
+                    originX = canvasW0 / 2;
+                    originY = canvasH0 / 2;
+                }
+                const canvasX = originX + relativeX * trajectoryScale;
+                const canvasY = originY - relativeY * trajectoryScale; // Y轴翻转
+                
+                // 添加轨迹点
+                trajectoryPoints.push({ x: canvasX, y: canvasY, z: relativeZ });
+                
+                // 计算总距离（米）：像素距离 → cm → m
+                if (trajectoryPoints.length > 1) {
+                    const prev = trajectoryPoints[trajectoryPoints.length - 2];
+                    const curr = trajectoryPoints[trajectoryPoints.length - 1];
+                    const distance = Math.sqrt(
+                        Math.pow(curr.x - prev.x, 2) + Math.pow(curr.y - prev.y, 2)
+                    );
+                    // const distanceCm = distance / scale; // 像素→cm
+                    const distanceCm = distance / trajectoryScale; // 像素→cm
+                    totalDistance += distanceCm / 100;   // cm→m
+                }
+                
+                // 重绘画布
+                redrawTrajectory();
+                
+                // 更新信息显示
+                updateTrajectoryInfo({ x, y, z });
+            }
+            
+            // 重绘轨迹
+            function redrawTrajectory() {
+                // 清空画布
+                const canvasW = trajectoryCanvas.clientWidth;
+                const canvasH = trajectoryCanvas.clientHeight;
+                canvasContext.fillStyle = '#000';
+                canvasContext.fillRect(0, 0, canvasW, canvasH);
+                
+                // 绘制网格
+                drawGrid();
+                
+                // 绘制轨迹线
+                if (trajectoryPoints.length > 1) {
+                    canvasContext.strokeStyle = '#00bfff';
+                    canvasContext.lineWidth = 2;
+                    canvasContext.beginPath();
+                    canvasContext.moveTo(trajectoryPoints[0].x, trajectoryPoints[0].y);
+                    
+                    for (let i = 1; i < trajectoryPoints.length; i++) {
+                        canvasContext.lineTo(trajectoryPoints[i].x, trajectoryPoints[i].y);
+                    }
+                    canvasContext.stroke();
+                }
+                
+                // 绘制轨迹点
+                canvasContext.fillStyle = '#00bfff';
+                for (let i = 0; i < trajectoryPoints.length; i++) {
+                    const point = trajectoryPoints[i];
+                    canvasContext.beginPath();
+                    canvasContext.arc(point.x, point.y, 2, 0, 2 * Math.PI);
+                    canvasContext.fill();
+                }
+                
+                // 绘制当前位置
+                if (trajectoryPoints.length > 0) {
+                    const current = trajectoryPoints[trajectoryPoints.length - 1];
+                    canvasContext.fillStyle = '#ff6b35';
+                    canvasContext.beginPath();
+                    canvasContext.arc(current.x, current.y, 4, 0, 2 * Math.PI);
+                    canvasContext.fill();
+                }
+                
+                // 绘制起始点（原点）
+                if (originX === null || originY === null) {
+                    const canvasW2 = trajectoryCanvas.clientWidth;
+                    const canvasH2 = trajectoryCanvas.clientHeight;
+                    originX = canvasW2 / 2;
+                    originY = canvasH2 / 2;
+                }
+                canvasContext.fillStyle = '#28a745';
+                canvasContext.beginPath();
+                canvasContext.arc(originX, originY, 4, 0, 2 * Math.PI);
+                canvasContext.fill();
+            }
+            
+            // 更新轨迹信息
+            function updateTrajectoryInfo(position) {
+                const { x, y, z } = position;
+                positionInfo.textContent = `Position: (${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)})`;
+                trajectoryStats.textContent = `Distance: ${totalDistance.toFixed(1)}m | Points: ${trajectoryPoints.length}`;
+            }
+            
+            // 清除轨迹
+            function clearTrajectory() {
+                trajectoryPoints = [];
+                totalDistance = 0;
+                startPosition = null;
+                initTrajectoryVisualization();
+            }
+            
+            // --- 候选命令功能 ---
+            
+            // 显示候选命令
+            function showCommandCandidates() {
+                console.log('Showing command candidates');
+                // 清空现有列表
+                commandCandidatesList.innerHTML = '';
+                
+                // 添加候选命令
+                commandCandidates.forEach((candidate, index) => {
+                    const candidateElement = document.createElement('div');
+                    candidateElement.className = 'command-candidate';
+                    candidateElement.dataset.command = candidate.command;
+                    candidateElement.innerHTML = `
+                        <div class="command-title">${candidate.title}</div>
+                        <div class="command-description">${candidate.description}</div>
+                    `;
+                    
+                    // 添加点击事件
+                    candidateElement.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('Candidate clicked:', candidate.command);
+                        selectCommand(candidate.command);
+                    });
+                    
+                    commandCandidatesList.appendChild(candidateElement);
+                });
+                
+                console.log('Added', commandCandidates.length, 'candidates');
+                
+                // 显示背景遮罩和容器
+                commandCandidatesOverlay.style.display = 'block';
+                commandCandidatesContainer.style.display = 'block';
+                
+                // 触发淡入动画
+                setTimeout(() => {
+                    commandCandidatesOverlay.classList.add('show');
+                    commandCandidatesContainer.classList.add('show');
+                    console.log('Candidates displayed');
+                }, 10);
+            }
+            
+            // 隐藏候选命令
+            function hideCommandCandidates() {
+                // 触发淡出动画
+                commandCandidatesContainer.classList.add('fade-out');
+                commandCandidatesOverlay.classList.remove('show');
+                
+                // 动画完成后隐藏元素
+                setTimeout(() => {
+                    commandCandidatesContainer.style.display = 'none';
+                    commandCandidatesOverlay.style.display = 'none';
+                    commandCandidatesContainer.classList.remove('show', 'fade-out');
+                }, 300);
+            }
+            
+            // 选择命令
+            function selectCommand(command) {
+                console.log('selectCommand called with:', command);
+                console.log('WebSocket state:', ws ? ws.readyState : 'ws is null');
+                
+                // 添加日志
+                addLog(`Selected command: ${command}`);
+                addUserMessage(command); // 添加到对话框
+                
+                // 隐藏候选命令（带淡出效果）
+                hideCommandCandidates();
+                
+                // 延迟发送任务，等待淡出动画完成
+                setTimeout(() => {
+                    console.log('Sending task after delay:', command);
+                    // 直接发送任务，不通过文本框
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: "task", payload: command }));
+                        addLog(`Sent Task: ${command}`);
+                        console.log('Task sent successfully');
+                    } else {
+                        addLog("Error: WebSocket not connected");
+                        console.log('WebSocket not connected, readyState:', ws ? ws.readyState : 'null');
+                    }
+                }, 300);
+            }
+            
+            // --- VQA Modal 元素 ---
             const vqaModalBackdrop = document.getElementById("vqa-modal-backdrop");
             const vqaModalInput = document.getElementById("vqa-modal-input");
             const vqaModalSpeakBtn = document.getElementById("vqa-modal-speak-btn");
             const vqaModalSubmitBtn = document.getElementById("vqa-modal-submit-btn");
-            // ---
             
             function connect() {
                 ws = new WebSocket(wsUrl);
 
                 ws.onopen = () => {
                     console.log("WebSocket connected");
-                    taskStatus.textContent = "IDLE";
-                    taskStatus.className = "idle";
-                    taskStatusBox.className = "status-box status-idle"; 
                     addLog("Connected to drone server.");
-                    currentApiEl.textContent = "None"; 
+                    hideTaskProgress(); // 连接时隐藏进度条
+                    initTrajectoryVisualization(); // 初始化轨迹可视化
+                    window.addEventListener('resize', handleResize);
                 };
 
                 ws.onmessage = (event) => {
@@ -404,14 +1840,14 @@
                             videoStream.src = "data:image/jpeg;base64," + data.payload;
                             break;
                         
-                        case "status":
-                            taskStatus.textContent = data.payload;
-                            taskStatus.className = data.payload.toLowerCase();
-                            taskStatusBox.className = "status-box status-" + data.payload.toLowerCase();
+                        case "battery":
+                            batteryDisplay.textContent = `Battery: ${data.payload}%`;
+                            batteryDisplay.style.display = "block";
                             break;
                         
-                        case "battery":
-                            batteryLevel.textContent = `${data.payload}%`;
+                        case "position":
+                            try { console.debug("WS position:", data.payload); } catch (_) {}
+                            updateTrajectory(data.payload);
                             break;
 
                         case "vqa_result":
@@ -420,30 +1856,45 @@
                         
                         case "log":
                             addLog(data.payload);
+                            
+                            // 检查是否是任务规划结果
+                            if (data.payload.startsWith("Task plan:")) {
+                                try {
+                                    const taskPlanJson = data.payload.replace("Task plan: ", "");
+                                    const taskPlan = JSON.parse(taskPlanJson);
+                                    createTaskProgressBar(taskPlan);
+                                } catch (e) {
+                                    console.error("Failed to parse task plan:", e);
+                                }
+                            }
                             break;
                         
                         case "current_api":
-                            currentApiEl.textContent = data.payload;
+                            // 更新任务进度条
+                            if (data.payload && data.payload !== "None" && data.payload !== "Aborted" && data.payload !== "Error") {
+                                updateCurrentStep(data.payload);
+                            } else if (data.payload === "None") {
+                                completeTask();
+                            } else if (data.payload === "Aborted" || data.payload === "Error") {
+                                failTask();
+                            }
                             break;
                         
-                        // (NEW) --- 处理 VQA 请求 ---
                         case "request_question":
                             addLog("Drone is requesting a VQA question.");
-                            // 显示模态框
                             vqaModalBackdrop.style.display = 'flex';
-                            vqaModalInput.focus(); // 自动聚焦
+                            vqaModalInput.focus(); 
                             break;
-                        // ---
                     }
                 };
 
                 ws.onclose = () => {
                     console.log("WebSocket disconnected. Reconnecting...");
-                    taskStatus.textContent = "DISCONNECTED";
-                    taskStatus.className = "disconnected";
-                    taskStatusBox.className = "status-box status-disconnected";
-                    currentApiEl.textContent = "--";
                     videoStream.src = ""; 
+                    batteryDisplay.style.display = "none";
+                    hideTaskProgress(); // 隐藏进度条
+                    clearTrajectory(); // 清除轨迹
+                    window.removeEventListener('resize', handleResize);
                     addLog("Connection lost. Attempting to reconnect in 3s...");
                     setTimeout(connect, 3000); 
                 };
@@ -456,7 +1907,6 @@
             }
 
             function addLog(message) {
-                // ... (函数保持不变)
                 const logEntry = document.createElement("div");
                 logEntry.textContent = `[LOG] ${message}`;
                 qaLogBox.appendChild(logEntry);
@@ -464,25 +1914,87 @@
             }
 
             function addVqaLog(question, answer) {
-                // ... (函数保持不变)
                 const logEntry = document.createElement("div");
                 logEntry.className = "log-vqa";
                 logEntry.innerHTML = `<strong>Q:</strong> ${question}<br><strong>A:</strong> ${answer}`;
                 qaLogBox.appendChild(logEntry);
                 qaLogBox.scrollTop = qaLogBox.scrollHeight;
+                
+                // 同时添加到对话框
+                addDialogMessage("assistant", "VQA Response", `Q: ${question}<br>A: ${answer}`);
+            }
+            
+            // --- 对话框功能 ---
+            function addDialogMessage(sender, header, content) {
+                // 如果是第一条消息，清除占位符
+                if (dialogContainer.querySelector('div[style*="text-align: center"]')) {
+                    dialogContainer.innerHTML = '';
+                }
+                
+                const messageDiv = document.createElement("div");
+                messageDiv.className = `dialog-message ${sender}`;
+                
+                const headerDiv = document.createElement("div");
+                headerDiv.className = "message-header";
+                headerDiv.textContent = header;
+                
+                const contentDiv = document.createElement("div");
+                contentDiv.className = "message-content";
+                if (sender === "assistant") {
+                    contentDiv.innerHTML = content;
+                } else {
+                    contentDiv.textContent = content;
+                }
+                
+                messageDiv.appendChild(headerDiv);
+                messageDiv.appendChild(contentDiv);
+                dialogContainer.appendChild(messageDiv);
+                
+                // 平滑滚动到底部
+                setTimeout(() => {
+                    dialogContainer.scrollTo({
+                        top: dialogContainer.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }, 10);
+            }
+            
+            function addUserMessage(content) {
+                addDialogMessage("user", "You", content);
+            }
+            
+            function addAssistantMessage(content) {
+                addDialogMessage("assistant", "Drone", content);
             }
 
             // --- 主任务发送 ---
             function sendTask() {
-                // ... (函数保持不变)
                 const task = taskInput.value.trim();
                 if (task && ws && ws.readyState === WebSocket.OPEN) {
                     ws.send(JSON.stringify({ type: "task", payload: task }));
                     addLog(`Sent Task: ${task}`);
+                    addUserMessage(task); // 添加到对话框
                     taskInput.value = "";
                 }
             }
-            sendTaskBtn.addEventListener("click", sendTask);
+            
+            // 小Send按钮功能 - 直接发送文本框内容
+            sendSmallBtn.addEventListener("click", () => {
+                const task = taskInput.value.trim();
+                if (task && ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: "task", payload: task }));
+                    addLog(`Sent Task: ${task}`);
+                    addUserMessage(task); // 添加到对话框
+                    taskInput.value = "";
+                } else if (!task) {
+                    addLog("Please enter a task before sending.");
+                }
+            });
+            
+            // Select Task按钮功能 - 显示候选命令
+            selectTaskBtn.addEventListener("click", () => {
+                showCommandCandidates();
+            });
             taskInput.addEventListener("keypress", (e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -492,7 +2004,6 @@
 
             // --- 紧急降落 ---
             landBtn.addEventListener("click", () => {
-                // ... (函数保持不变)
                 if (ws && ws.readyState === WebSocket.OPEN) {
                     if (confirm("Are you sure you want to force land and shut down?")) {
                         ws.send(JSON.stringify({ type: "land" }));
@@ -501,22 +2012,20 @@
                 }
             });
 
-            // --- (NEW) VQA Modal 提交逻辑 ---
+            // --- VQA Modal 提交逻辑 ---
             function submitVqaQuestion() {
                 const question = vqaModalInput.value.trim();
                 if (question && ws && ws.readyState === WebSocket.OPEN) {
-                    // 发送新的消息类型
                     ws.send(JSON.stringify({ type: "submit_question", payload: question }));
                     addLog(`Sent VQA Question: ${question}`);
-                    // 隐藏模态框
+                    addUserMessage(`VQA Question: ${question}`); // 添加到对话框
                     vqaModalBackdrop.style.display = 'none';
-                    vqaModalInput.value = ""; // 清空
+                    vqaModalInput.value = ""; 
                 } else if (!question) {
                     alert("Please enter a question.");
                 }
             }
             vqaModalSubmitBtn.addEventListener("click", submitVqaQuestion);
-            // 也可以在模态框中按 Enter 提交
             vqaModalInput.addEventListener("keypress", (e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -550,7 +2059,7 @@
                         if (event.results[i].isFinal) { final_transcript += transcript; } 
                         else { interim_transcript += transcript; }
                     }
-                    taskInput.value = final_transcript + interim_transcript; // 实时更新主输入框
+                    taskInput.value = final_transcript + interim_transcript; 
                 };
                 recognition.onend = () => {
                     isRecording = false;
@@ -559,7 +2068,7 @@
                     const final_text = taskInput.value.trim();
                     if (final_text) {
                         addLog(`Voice detected (final): ${final_text}`);
-                        sendTask(); // 自动发送主任务
+                        sendTask(); 
                     }
                 };
                 recognition.onerror = (event) => {
@@ -569,8 +2078,7 @@
                     voiceBtn.textContent = "🎤 Speak";
                 };
 
-                // (NEW) --- VQA Modal 的语音识别 ---
-                // (我们为模态框创建一个新的实例，以避免逻辑冲突)
+                // --- VQA Modal 的语音识别 ---
                 const modalRecognition = new SpeechRecognition();
                 modalRecognition.continuous = false;
                 modalRecognition.lang = 'en-US';
@@ -595,13 +2103,12 @@
                         if (event.results[i].isFinal) { final_transcript += transcript; } 
                         else { interim_transcript += transcript; }
                     }
-                    vqaModalInput.value = final_transcript + interim_transcript; // 实时更新模态框输入
+                    vqaModalInput.value = final_transcript + interim_transcript; 
                 };
                 modalRecognition.onend = () => {
                     isModalRecording = false;
                     vqaModalSpeakBtn.classList.remove("recording");
                     vqaModalSpeakBtn.textContent = "🎤 Speak";
-                    // 模态框的语音不自动提交，等待用户点击 "Submit"
                 };
                 modalRecognition.onerror = (event) => {
                     isModalRecording = false;
@@ -617,6 +2124,52 @@
                 vqaModalSpeakBtn.textContent = "Voice N/A";
                 addLog("Web Speech API not supported in this browser.");
             }
+
+            // --- 测试功能 ---
+            testProgressBtn.addEventListener("click", () => {
+                // 模拟任务规划结果
+                const testTaskPlan = {
+                    "plan": [
+                        {"api_name": "takeoff_api", "parameters": {}},
+                        {"api_name": "nearby_searching_api", "parameters": {"object_name_with_attributes": "red box"}},
+                        {"api_name": "vqa_api", "parameters": {"question": "What do you see?"}},
+                        {"api_name": "landing_api", "parameters": {}}
+                    ]
+                };
+                
+                createTaskProgressBar(testTaskPlan);
+                addLog("Test progress bar and task plan created");
+                
+                // 模拟步骤执行
+                let stepIndex = 0;
+                const simulateStep = () => {
+                    if (stepIndex < testTaskPlan.plan.length) {
+                        const step = testTaskPlan.plan[stepIndex];
+                        updateCurrentStep(step.api_name);
+                        addLog(`Simulating: ${step.api_name}`);
+                        stepIndex++;
+                        setTimeout(simulateStep, 2000);
+                    } else {
+                        completeTask();
+                        addLog("Test task completed");
+                    }
+                };
+                
+                setTimeout(simulateStep, 1000);
+            });
+
+            // 点击外部区域隐藏候选命令
+            document.addEventListener('click', (e) => {
+                if (!commandCandidatesContainer.contains(e.target) && 
+                    !selectTaskBtn.contains(e.target)) {
+                    hideCommandCandidates();
+                }
+            });
+            
+            // 点击背景遮罩层隐藏候选命令
+            commandCandidatesOverlay.addEventListener('click', () => {
+                hideCommandCandidates();
+            });
 
             // 初始连接
             connect();
