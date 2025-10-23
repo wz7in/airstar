@@ -755,6 +755,11 @@ class AirStar:
                 vx = self.tello.get_speed_x()
                 vy = self.tello.get_speed_y()
 
+                # 计算速度大小
+                speed_magnitude = 0.0
+                if vx is not None and vy is not None:
+                    speed_magnitude = float((vx**2 + vy**2)**0.5)
+
                 # 简单积分得到相对位移
                 if vx is not None:
                     rel_x += float(vx) * dt
@@ -779,6 +784,7 @@ class AirStar:
                         "y": rel_y,
                         "z": z,
                         "yaw": yaw,
+                        "speed": speed_magnitude,
                         "timestamp": now
                     }
                 }
