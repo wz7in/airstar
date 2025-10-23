@@ -67,6 +67,7 @@ class AirStar:
         
         self.mode = "standby"
         self.box = None
+        self.conversation_history = []
         
         self.dino_client = Client(config)
         
@@ -526,7 +527,6 @@ class AirStar:
         self.send_status({"type": "log", "payload": "Starting multi-turn VQA session..."})
         self.send_status({"type": "current_api", "payload": "vqa_intime_multi_turn_api"})
         
-        conversation_history = []
         question = ""
         
         keep_alive_stop_event = threading.Event()
@@ -582,17 +582,17 @@ class AirStar:
                     break
                 
                 # 调用 vqa_api 获取答案
-                if len(conversation_history) > 0:
+                if len(self.conversation_history) > 0:
                     p = "History:\n[H]\n"
                     h = ""
-                    for i in conversation_history:
+                    for i in self.conversation_history:
                         h += f"Question:\n{i['question']} \n {i['answer']}"
                     p = p.replace("[H]", h)
                 else:
                     p = ""
                 p = history_chat_prompt.replace("[H]", p).replace("[Q]", question)
                 answer = self.vqa_api(p)
-                conversation_history.append({"question": question, "answer": answer})
+                self.conversation_history.append({"question": question, "answer": answer})
                 
                 # sleep for read the answer
                 time.sleep(5)
