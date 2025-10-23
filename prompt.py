@@ -38,11 +38,15 @@ Now, generate a plan based on the following inputs.
 takeoff_api(): Initiates the drone's takeoff sequence.
 gesture_recognition_api(): Enters a listening mode to recognize hand gestures. Returns a history of recognized gestures upon completion.
 vqa_api(question): Answers a user's question based on visual context, user input.
-vqa_intime_api(): Answers a user's question based on visual context, user input, but the question is not provided at this time, it will be provided during execution.
-nearby_searching_api(object_name_with_attributes): Rotate 360 degrees to Find the location of a specified object, then moves the drone to approach the detected object.
+vqa_intime_multi_turn_api(): Answers a user's question based on visual context, user input, but the question is not provided at this time, it will be provided during execution.
+move_to_api(object_name_with_attributes): Rotate 360 degrees to find the location of a specified object, then moves the drone to approach the detected object.
+look_at_api(object_name_with_attributes): Just rotates the drone to find the location of a a specified object.
 landing_api(): Initiates the drone's landing sequence.
 gesture_recognition_api(): Recognizes hand gestures and returns the detected gestures.
 
 **Execution History**: [H]
 """
 }
+
+
+history_chat_prompt=f"You are a uav assistant, you are chat with a people. [H] Question:[Q]\nYour answer:"

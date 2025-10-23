@@ -15,6 +15,7 @@ from dds_cloudapi_sdk import Client
 from dds_cloudapi_sdk.tasks.v2_task import V2Task
 from vit_track import VitTrack
 from gpt import vqa, task_planning
+from prompt import history_chat_prompt
 
 # 新增导入
 import asyncio
@@ -477,6 +478,134 @@ class AirStar:
             keep_alive_thread.join()
         
     
+    def look_at_api(self, object_name_with_attributes):
+        # just rotate to search people
+        self.language_description = object_name_with_attributes + '.'
+        if "person" not in object_name_with_attributes and "human" not in object_name_with_attributes and "man" not in object_name_with_attributes and "woman" not in object_name_with_attributes:
+            # if self.task_abort_flag.is_set(): return
+            if self.tello.get_distance_tof() > 30:
+                self.tello.move_down(self.tello.get_distance_tof() - 30)
+        
+        
+        self.send_status({"type": "log", "payload": "Starting look-at mode..."})
+        self.send_status({"type": "current_api", "payload": "look_at_api"})
+        while not self.task_abort_flag.is_set():
+            frame_bgr = self.frame
+            try:
+                det_results = self.grounding_detection(object_name_with_attributes, frame_bgr)
+            except RuntimeError as e:
+                if 'Quota' in str(e):
+                    self.send_status({"type": "log", "payload": "DINO-X Quota exceeded, stopping task."})
+                    self.interrupt_and_land() 
+                    return
+            if det_results is None or len(det_results) == 0:
+                self.send_status({"type": "log", "payload": f"No {object_name_with_attributes} found, rotating..."})
+                self.box = None
+                self.tello.rotate_clockwise(45)
+                time.sleep(0.5)
+            else:
+                x1, y1, x2, y2 = det_results[0]['bbox']
+                x1 = int(x1); y1 = int(y1); x2 = int(x2); y2 = int(y2)
+                
+                if x2 - x1 < 20 or y2 - y1 < 20:
+                    self.send_status({"type": "log", "payload": f"{object_name_with_attributes} too small, continuing search."})
+                    continue
+                    
+                det_results = {"bbox": [x1, y1, x2, y2]}
+                self.send_status({"type": "log", "payload": f"{object_name_with_attributes} found! Box: {det_results['bbox']}"})
+                self.box = det_results["bbox"]
+                det_results['frame'] = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+                self.rotate_to_object(det_results)
+                time.sleep(2)
+                break
+        
+        self.send_status({"type": "log", "payload": "Look-at mode ended."})
+        
+        
+    def vqa_intime_multi_turn_api(self):
+        self.send_status({"type": "log", "payload": "Starting multi-turn VQA session..."})
+        self.send_status({"type": "current_api", "payload": "vqa_intime_multi_turn_api"})
+        
+        conversation_history = []
+        question = ""
+        
+        keep_alive_stop_event = threading.Event()
+        def keep_alive_worker(stop_event):
+            """一个在后台运行的函数，用于发送 RC 0000"""
+            print("Keep-alive thread started.") # 服务器日志
+            while not stop_event.is_set():
+                try:
+                    # 仅当任务未被中止时才发送
+                    if not self.task_abort_flag.is_set():
+                        self.tello.send_rc_control(0, 0, 0, 0)
+                except Exception as e:
+                    print(f"Keep-alive RC command failed: {e}")
+                
+                stop_event.wait(timeout=2.0)
+            print("Keep-alive thread stopped.") # 服务器日志
+        keep_alive_thread = threading.Thread(target=keep_alive_worker, args=(keep_alive_stop_event,))
+        
+        
+        try:
+            keep_alive_thread.start()
+            
+            while not self.task_abort_flag.is_set():
+                # 请求一个问题
+                self.send_status({"type": "request_question"})
+                
+                # 等待问题提交
+                self.vqa_question_event.clear()
+                self.vqa_received_question = None
+                
+                timeout_seconds = 60.0
+                start_time = time.time()
+                success = False
+                
+                while (not success 
+                    and (time.time() - start_time) < timeout_seconds 
+                    and not self.task_abort_flag.is_set()):
+                    
+                    success = self.vqa_question_event.wait(timeout=0.1) 
+                
+                if self.task_abort_flag.is_set():
+                    self.send_status({"type": "log", "payload": "Multi-turn VQA session aborted."})
+                    break
+
+                if not success or self.vqa_received_question is None:
+                    self.send_status({"type": "log", "payload": f"Multi-turn VQA session ended: No question received (timeout {timeout_seconds}s)."})
+                    break
+                
+                question = self.vqa_received_question
+                self.send_status({"type": "log", "payload": f"Received question: '{question}'"})
+                
+                if "finish" in question.lower() or "exit" in question.lower() or "quit" in question.lower() or "end" in question.lower():
+                    break
+                
+                # 调用 vqa_api 获取答案
+                if len(conversation_history) > 0:
+                    p = "History:\n[H]\n"
+                    h = ""
+                    for i in conversation_history:
+                        h += f"Question:\n{i['question']} \n {i['answer']}"
+                    p = p.replace("[H]", h)
+                else:
+                    p = ""
+                p = history_chat_prompt.replace("[H]", p).replace("[Q]", question)
+                answer = self.vqa_api(p)
+                conversation_history.append({"question": question, "answer": answer})
+                
+                # sleep for read the answer
+                time.sleep(5)
+            
+            self.send_status({"type": "log", "payload": "Multi-turn VQA session ended."})
+            self.send_status({"type": "current_api", "payload": "None"})
+        
+        finally:
+            print("Stopping keep-alive thread...")
+            keep_alive_stop_event.set()
+            keep_alive_thread.join()
+    
+        
     def keepalive(self):
         # 每2s 发送一个 rc 0，0，0，0 保持连接
         self.tello.send_rc_control(0, 0, 0, 0)
@@ -512,15 +641,15 @@ class AirStar:
        self.send_status({"type": "current_api", "payload": "None"})
        
     
-    def nearby_searching_api(self, object_name_with_attributes):
+    def move_to_api(self, object_name_with_attributes):
         self.mode = "searching"
         self.send_status({"type": "log", "payload": f"Searching for: {object_name_with_attributes}"})
         
-        print(self.tello.get_distance_tof()) # TOF 可能不可靠
         
-        # if self.task_abort_flag.is_set(): return
-        if self.tello.get_distance_tof() > 30:
-            self.tello.move_down(self.tello.get_distance_tof() - 30)
+        if "person" not in object_name_with_attributes and "human" not in object_name_with_attributes and "man" not in object_name_with_attributes and "woman" not in object_name_with_attributes:
+            # if self.task_abort_flag.is_set(): return
+            if self.tello.get_distance_tof() > 30:
+                self.tello.move_down(self.tello.get_distance_tof() - 30)
         
         if self.task_abort_flag.is_set(): return
         
