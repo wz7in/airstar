@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AirStar Drone Control</title>
+    <title>AirStar</title>
     <style>
         /* --- General Layout --- */
         html, body {
@@ -32,7 +32,12 @@
         
         /* (NEW) Main title style */
         .main-title {
-            text-align: center;
+            /* (MODIFIED) Flex layout for logo + title */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            
             color: var(--text, #e0e0e0);
             font-size: 2.2rem; 
             font-weight: 600;
@@ -207,7 +212,7 @@
         
         /* (NEW) Logo styling */
         .header-logo {
-            height: 25px; /* (!!) GANTI 'logo.png' dengan path ke logo Anda !! */
+            height: 35px; /* (MODIFIED) Adjusted for main title */
             width: auto;
         }
 
@@ -235,7 +240,7 @@
             padding: 15px;
         }
         
-        /* --- 4. Bottom-Left: Input & Buttons --- */
+        /* --- 4. Bottom-Left: (MODIFIED) Trajectory + Logs --- */
         /* (MODIFIED) .bottom-left is now a flex container for two halves */
         .grid-cell.bottom-left {
             grid-area: 2 / 1 / 3 / 2;
@@ -247,16 +252,28 @@
             z-index: 1000;
         }
         
-        /* --- 5. Bottom-Right-Left: Flight Trajectory --- */
+        /* (NEW) Make trajectory containers flexible */
+        .grid-cell.bottom-left > .trajectory-container {
+            flex: 1;
+            min-width: 0; /* Prevent flex overflow */
+        }
+        
+        /* --- 5. Bottom-Right-Left: (MODIFIED) Instruction --- */
         .grid-cell.bottom-right-left {
             grid-area: 2 / 2 / 3 / 3;
             padding: 15px;
+            /* (NEW) Added flex properties */
+            display: flex;
+            flex-direction: column;
         }
         
-        /* --- 6. Bottom-Right-Right: Task Logs --- */
+        /* --- 6. Bottom-Right-Right: (MODIFIED) Preset Tasks --- */
         .grid-cell.bottom-right-right {
             grid-area: 2 / 3 / 3 / 4;
             padding: 15px;
+            /* (NEW) Added flex properties */
+            display: flex;
+            flex-direction: column;
         }
         .top-right h2 {
             margin: 0 0 15px 0;
@@ -579,10 +596,16 @@
         .task-list-content {
             flex-grow: 1;
             min-height: 0;
+            max-height: 300px; /* 设置最大高度以启用滚动 */
             overflow-y: auto;
+            overflow-x: hidden;
             background: #0d0f1a;
             border: 1px solid #2a2f4a;
             border-radius: 5px;
+            /* 平滑滚动 */
+            scroll-behavior: smooth;
+            /* 滚动捕捉 */
+            scroll-snap-type: y mandatory;
         }
 
         /* Custom scrollbar for new list */
@@ -590,15 +613,23 @@
         .task-list-content::-webkit-scrollbar-track { background: #1f2130; border-radius: 4px; }
         .task-list-content::-webkit-scrollbar-thumb { background: #00bfff; border-radius: 4px; }
         .task-list-content::-webkit-scrollbar-thumb:hover { background: #00a0cc; }
-        .task-list-content { scrollbar-width: thin; scrollbar-color: #00bfff #1f2130; }
+        .task-list-content { 
+            scrollbar-width: thin; 
+            scrollbar-color: #00bfff #1f2130; 
+            /* 增强滚动体验 */
+            -webkit-overflow-scrolling: touch;
+        }
 
         .task-list-item {
             padding: 12px 15px;
             border-bottom: 1px solid #2a2f4a;
             cursor: pointer;
-            transition: background-color 0.2s ease;
+            transition: all 0.2s ease;
             font-size: 0.9rem;
             color: #e0e0e0;
+            /* 改善滚动体验 */
+            scroll-margin: 5px;
+            scroll-snap-align: start;
         }
         
         .task-list-item:hover {
@@ -901,7 +932,9 @@
 
         /* (MODIFIED) Apply glass effect to wrapper, not container */
         .main-wrapper {
-             /* The wrapper itself is just for layout, no background */
+            /* The wrapper itself is just for layout, no background */
+            display: flex;
+            flex-direction: column;
         }
 
         .container {
@@ -1139,13 +1172,15 @@
 <body>
 
     <div class="main-wrapper">
-        <h1 class="main-title">Hi AirStar, Guide Me to the Badminton Court.</h1>
+        <h1 class="main-title">
+            <img src="/static/logo.png" alt="Logo" class="header-logo">
+            <span>Hi AirStar, Guide Me to the Badminton Court.</span>
+        </h1>
 
         <div class="container">
             <div class="grid-cell top-left">
                 <h1>
-                    <img src="/static/logo.png" alt="Logo" class="header-logo">
-                    <span>AirStar Drone Control</span>
+                    <span>AirStar FPV</span>
                 </h1>
                 <div class="video-container">
                     <img id="video-stream" alt="Video Stream Paused">
@@ -1181,15 +1216,30 @@
             
             <div class="grid-cell bottom-left">
                 
-                <div class="task-list-container">
-                    <h2>Preset Tasks</h2>
-                    <div id="task-list-content" class="task-list-content">
-                        <div style="text-align: center; color: #666; padding: 20px;">
-                            Loading tasks...
+                <div class="trajectory-container">
+                    <h2>Flight Trajectory</h2>
+                    <div class="trajectory-canvas-container">
+                        <canvas id="trajectory-canvas" width="400" height="300"></canvas>
+                        <div id="speed-display" class="speed-display">
+                            Speed: 0.0 cm/s
                         </div>
                     </div>
                 </div>
+                <div style="text-align: center; padding: 10px;">
+                    <button id="test-progress-btn" style="display: none;">Test Progress</button>
+                </div>
 
+                <div class="trajectory-container">
+                    <h2>Task Logs</h2>
+                    <div id="qa-log-box" class="log-box">
+                        <div>Waiting for connection...</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="grid-cell bottom-right-left">
+                
                 <div class="right-panel-container">
                     
                     <div class="task-input-container">
@@ -1206,29 +1256,20 @@
                 </div>
 
             </div>
-            <div class="grid-cell bottom-right-left">
-                <div class="trajectory-container">
-                    <h2>Flight Trajectory</h2>
-                    <div class="trajectory-canvas-container">
-                        <canvas id="trajectory-canvas" width="400" height="300"></canvas>
-                        <div id="speed-display" class="speed-display">
-                            Speed: 0.0 cm/s
+            
+            <div class="grid-cell bottom-right-right">
+
+                <div class="task-list-container">
+                    <h2>Preset Tasks</h2>
+                    <div id="task-list-content" class="task-list-content">
+                        <div style="text-align: center; color: #666; padding: 20px;">
+                            Loading tasks...
                         </div>
                     </div>
                 </div>
-                <div style="text-align: center; padding: 10px;">
-                    <button id="test-progress-btn" style="display: none;">Test Progress</button>
-                </div>
+
             </div>
-            <div class="grid-cell bottom-right-right">
-                <div class="trajectory-container">
-                    <h2>Task Logs</h2>
-                    <div id="qa-log-box" class="log-box">
-                        <div>Waiting for connection...</div>
-                    </div>
-                </div>
-            </div>
-        </div> 
+            </div> 
     </div> <div id="vqa-modal-backdrop" class="modal-backdrop">
         <div id="vqa-modal" class="modal">
             <h2>Drone is asking for input</h2>
@@ -1329,6 +1370,32 @@
                     title: "Follow Object",
                     command: "Follow the moving object",
                     description: "跟踪移动物体"
+                },
+                // (MODIFIED) Added more items to make the list scrollable
+                {
+                    title: "Patrol Area",
+                    command: "Patrol the designated area",
+                    description: "在指定区域巡逻"
+                },
+                {
+                    title: "Inspect Target",
+                    command: "Fly to the target and inspect it",
+                    description: "飞向目标并进行检查"
+                },
+                {
+                    title: "Return to Home",
+                    command: "Return to the starting point",
+                    description: "返回起飞点"
+                },
+                {
+                    title: "Fly a Square",
+                    command: "Fly in a square pattern",
+                    description: "按照正方形轨迹飞行"
+                },
+                {
+                    title: "Emergency Stop",
+                    command: "Stop all motors immediately",
+                    description: "立即停止所有电机"
                 }
             ];
             
@@ -1340,6 +1407,8 @@
                 'vqa_intime_api': '#9b59b6',
                 'nearby_searching_api': '#f39c12',
                 'landing_api': '#e74c3c',
+                'look_at_api': '#1abc9c', // (NEW) Added new API
+                'vqa_intime_multi_turn_api': '#9b59b6', // (NEW) Added new VQA API (using same color)
                 'default': '#6c757d'
             };
             
@@ -1843,6 +1912,7 @@
                     const candidateElement = document.createElement('div');
                     candidateElement.className = 'task-list-item';
                     candidateElement.dataset.command = candidate.command;
+                    candidateElement.tabIndex = 0; // 使元素可聚焦
                     candidateElement.innerHTML = `
                         <div class="task-title">${candidate.title}</div>
                         <div class="task-description">${candidate.description}</div>
@@ -1856,7 +1926,60 @@
                         selectCommand(candidate.command);
                     });
                     
+                    // 添加键盘事件支持
+                    candidateElement.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            selectCommand(candidate.command);
+                        }
+                    });
+                    
+                    // 添加焦点样式
+                    candidateElement.addEventListener('focus', () => {
+                        candidateElement.style.outline = '2px solid #00bfff';
+                        candidateElement.style.outlineOffset = '2px';
+                    });
+                    
+                    candidateElement.addEventListener('blur', () => {
+                        candidateElement.style.outline = 'none';
+                    });
+                    
                     taskListContent.appendChild(candidateElement);
+                });
+                
+                // 添加鼠标滚轮支持
+                taskListContent.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    taskListContent.scrollTop += e.deltaY;
+                });
+                
+                // 添加键盘导航支持
+                taskListContent.addEventListener('keydown', (e) => {
+                    const items = taskListContent.querySelectorAll('.task-list-item');
+                    const currentIndex = Array.from(items).indexOf(document.activeElement);
+                    
+                    switch(e.key) {
+                        case 'ArrowDown':
+                            e.preventDefault();
+                            if (currentIndex < items.length - 1) {
+                                items[currentIndex + 1].focus();
+                            }
+                            break;
+                        case 'ArrowUp':
+                            e.preventDefault();
+                            if (currentIndex > 0) {
+                                items[currentIndex - 1].focus();
+                            }
+                            break;
+                        case 'Home':
+                            e.preventDefault();
+                            items[0].focus();
+                            break;
+                        case 'End':
+                            e.preventDefault();
+                            items[items.length - 1].focus();
+                            break;
+                    }
                 });
                 
                 console.log('Populated', commandCandidates.length, 'tasks into list');
