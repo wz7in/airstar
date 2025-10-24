@@ -66,9 +66,11 @@ class AirStar:
         self.vqa_received_question = None
         
         self.mode = "standby"
+        self.state = "land"
         self.box = None
         self.conversation_history = []
         self.task_history = []
+        self.execute_history = []
         
         self.dino_client = Client(config)
         
@@ -348,13 +350,16 @@ class AirStar:
         self.send_status({"type": "log", "payload": f"Starting task: {user_command}"})
         # (MODIFIED) 设置初始 API 名称
         self.send_status({"type": "current_api", "payload": "task_planning"})
+        has_land = False
         
         try:
-            response = task_planning(user_command, execution_history)
+            response = task_planning(user_command, self.execute_history)
             self.send_status({"type": "log", "payload": f"Task plan: {response}"})
             procedure = json.loads(response)
             
             for step in procedure["plan"]:
+                if "land" in step['api_name']:
+                    has_land = True
                 if self.task_abort_flag.is_set():
                     self.send_status({"type": "log", "payload": f"Task sequence ABORTED before step: {step['api_name']}"})
                     self.tello.send_rc_control(0, 0, 0, 0)
@@ -371,6 +376,7 @@ class AirStar:
                 parameters = step["parameters"]
                 api_function(**parameters)
                 time.sleep(1) # 每步间隔1秒
+                self.execute_history.append(step["api_name"])
 
         except Exception as e:
             self.send_status({"type": "log", "payload": f"Error during task execution: {e}"})
@@ -385,6 +391,13 @@ class AirStar:
         # (MODIFIED) 清除 API 名称
         self.send_status({"type": "current_api", "payload": "None"})
         self.task_history.append(user_command)
+        
+        # 如果没有land指令，那么持续发送 rc 0，0，0，0 保持连接，直到下一次任务开始或降落
+        if not has_land:
+            while (self.task_thread is not None and 
+                self.task_thread.is_alive() and 
+                not self.task_abort_flag.is_set()):
+                self.keepalive()
 
 
     def vqa_api(self, question="describe the image"):
@@ -679,13 +692,17 @@ class AirStar:
         
 
     def takeoff_api(self):
+        if self.state == "take_off":
+            return
         self.send_status({"type": "log", "payload": "Taking off..."})
+        self.state = 'take_off'
         self.takeoff()
         time.sleep(2) # 等待稳定
     
     
     def landing_api(self):
         self.send_status({"type": "log", "payload": "Landing..."})
+        self.state = "land"
         self.land()
 
     # --- 用于发起新任务 ---

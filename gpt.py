@@ -138,6 +138,7 @@ def task_planning(user_command, execution_history=[]):
     execution_history = [str(i)+". "+execution_history[i] for i in range(len(execution_history))]
     execution_history = "\n".join(execution_history) if len(execution_history) > 0 else "None"
     prompt = prompt.replace("[H]", execution_history)
+    print(prompt)
     response = ask_gpt5mini(prompt=prompt)
     return response
 

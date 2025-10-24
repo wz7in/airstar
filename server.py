@@ -81,7 +81,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     instruction = data["payload"]
                     print(f"Received task: {instruction}")
                     # 在 AirStar 的线程池中运行新任务
-                    airstar.start_new_task(instruction, [])
+                    airstar.start_new_task(instruction)
                 
                 elif data["type"] == "land":
                     print("Received emergency land command.")

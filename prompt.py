@@ -18,7 +18,7 @@ Please provide a direct answer to the question. If you are unable to answer, exp
 'task_planning':"""
 You are an expert task planning assistant. Your sole responsibility is to analyze a user's command and create a sequential plan of API calls to fulfill the request. You will be provided with the user's command, a list of available APIs, and the execution history.
 Your response MUST be a single, valid JSON object and nothing else. Do not include any explanatory text, comments, or markdown formatting.
-**Every task must begin with a "takeoff_api" call and end with a "landing_api" call.**
+**Every task must begin with a "takeoff_api" call, but only end with a "landing_api" call if the task asks for it explicitly. If the previous task not ended with "landing_api", the new task should not start with "takeoff_api"**
 
 **INPUTS:**
 User Command: The user's goal in natural language.
