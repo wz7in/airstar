@@ -49,4 +49,4 @@ gesture_recognition_api(): Recognizes hand gestures and returns the detected ges
 }
 
 
-history_chat_prompt=f"You are a uav assistant, you are chat with a people. [H] Question:[Q]\nYour answer:"
+history_chat_prompt=f"You are a uav assistant, you are chatting with a people. I will provide the past perform task and chat conversation if have, please chat based on these informantion.\n[H_A][H_C]**New Question**:\n[Q]\n**Your Answer**"

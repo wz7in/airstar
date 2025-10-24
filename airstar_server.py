@@ -68,6 +68,7 @@ class AirStar:
         self.mode = "standby"
         self.box = None
         self.conversation_history = []
+        self.task_history = []
         
         self.dino_client = Client(config)
         
@@ -383,6 +384,7 @@ class AirStar:
         self.send_status({"type": "status", "payload": "IDLE"})
         # (MODIFIED) 清除 API 名称
         self.send_status({"type": "current_api", "payload": "None"})
+        self.task_history.append(user_command)
 
 
     def vqa_api(self, question="describe the image"):
@@ -391,8 +393,31 @@ class AirStar:
         # (MODIFIED) 设置 API 名称
         self.send_status({"type": "current_api", "payload": "vqa_api"})
         
+        
+        # 调用 vqa_api 获取答案
+        if len(self.conversation_history) > 0:
+            h = ""
+            for idx, i in enumerate(self.conversation_history):
+                h += f"Turn {idx}\n**Question**:\n{i['question']}\n**Answer**:{i['answer']}\n"
+            p = "**History conversation:**\n" + h + "\n"
+        else:
+            p = "**No history conversation.**\n"
+            
+        if len(self.task_history) > 0:
+            p_task = "**Previous Tasks**:\n"
+            h_task = ""
+            for idx, i in enumerate(self.task_history):
+                h_task += f"Task {idx}: {i}\n"
+            p_task = p_task + h_task + "\n"
+        else:
+            p_task = "**No previous tasks.**\n"
+        
+        p = history_chat_prompt.replace("[H_A]", p_task).replace("[H_C]", p).replace("[Q]", question)
+        print(p)    
+        
         frame_rgb = self.get_frame() # 获取干净的 RGB 帧
-        answer = vqa(question, frame_rgb)
+        answer = vqa(p, frame_rgb)
+        self.conversation_history.append({"question": question, "answer": answer})
         
         # 发送 VQA 结果
         self.send_status({"type": "vqa_result", "question": question, "answer": answer})
@@ -400,6 +425,9 @@ class AirStar:
         
         # (MODIFIED) 清除 API 名称
         self.send_status({"type": "current_api", "payload": "None"})
+        
+        # sleep for read the answer
+        time.sleep(5)
         return answer
     
     
@@ -581,21 +609,7 @@ class AirStar:
                 if "finish" in question.lower() or "exit" in question.lower() or "quit" in question.lower() or "end" in question.lower():
                     break
                 
-                # 调用 vqa_api 获取答案
-                if len(self.conversation_history) > 0:
-                    p = "History:\n[H]\n"
-                    h = ""
-                    for i in self.conversation_history:
-                        h += f"Question:\n{i['question']} \n {i['answer']}"
-                    p = p.replace("[H]", h)
-                else:
-                    p = ""
-                p = history_chat_prompt.replace("[H]", p).replace("[Q]", question)
-                answer = self.vqa_api(p)
-                self.conversation_history.append({"question": question, "answer": answer})
-                
-                # sleep for read the answer
-                time.sleep(5)
+                self.vqa_api(question)
             
             self.send_status({"type": "log", "payload": "Multi-turn VQA session ended."})
             self.send_status({"type": "current_api", "payload": "None"})
@@ -788,7 +802,7 @@ class AirStar:
                         "timestamp": now
                     }
                 }
-                print(position_data)
+                # print(position_data)
                 self.send_status(position_data)
 
             except Exception as e:
