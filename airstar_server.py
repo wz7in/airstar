@@ -353,7 +353,9 @@ class AirStar:
         has_land = False
         
         try:
-            response = task_planning(user_command, self.execute_history)
+            response = task_planning(user_command, self.state)
+            print("===========")
+            print(response)
             self.send_status({"type": "log", "payload": f"Task plan: {response}"})
             procedure = json.loads(response)
             
@@ -692,10 +694,10 @@ class AirStar:
         
 
     def takeoff_api(self):
-        if self.state == "take_off":
+        if self.state == "take off":
             return
         self.send_status({"type": "log", "payload": "Taking off..."})
-        self.state = 'take_off'
+        self.state = 'take off'
         self.takeoff()
         time.sleep(2) # 等待稳定
     

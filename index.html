@@ -304,19 +304,21 @@
             border-radius: 8px;
             margin-bottom: 8px;
             word-wrap: break-word;
-            max-width: 100%;
+            max-width: 90%;
         }
         
         .dialog-message.user {
-            background: rgba(0, 191, 255, 0.1);
-            border-left: 3px solid #00bfff;
-            margin-left: 20px;
+            background: rgba(0,191,255,0.08); 
+            border-right: 3px solid var(--accent); /* 保留右边框 */
+            margin-left: auto; /* (新) 自动左边距，实现右对齐 */
+            margin-right: 0; /* (新) 移除右边距，使其贴近容器边缘 */
         }
         
         .dialog-message.assistant {
-            background: rgba(40, 167, 69, 0.1);
-            border-left: 3px solid #28a745;
-            margin-right: 20px;
+            background: rgba(40,167,69,0.08); 
+            border-left: 3px solid var(--success); /* <-- 这一行就是绿色边框 */
+            margin-left: 0; /* 确保在左侧 */
+            margin-right: auto; /* 自动右边距，使其保持在左侧 */
         }
         
         .dialog-message .message-header {
@@ -596,7 +598,7 @@
         .task-list-content {
             flex-grow: 1;
             min-height: 0;
-            max-height: 300px; /* 设置最大高度以启用滚动 */
+            max-height: 190px; /* 设置最大高度以启用滚动 */
             overflow-y: auto;
             overflow-x: hidden;
             background: #0d0f1a;
@@ -1013,8 +1015,8 @@
             border: 1px solid var(--border);
             border-radius: 10px;
         }
-        .dialog-message.user { background: rgba(0,191,255,0.08); border-left: 3px solid var(--accent); }
-        .dialog-message.assistant { background: rgba(40,167,69,0.08); border-left: 3px solid var(--success); }
+        /* .dialog-message.user { background: rgba(0,191,255,0.08); border-right: 3px solid var(--accent); } */
+        /* .dialog-message.assistant { background: rgba(40,167,69,0.08); border-left: 3px solid var(--success); } */
 
         /* Progress bar */
         .task-progress-container {
@@ -1237,8 +1239,21 @@
                 </div>
 
             </div>
-
+            
             <div class="grid-cell bottom-right-left">
+
+                <div class="task-list-container">
+                    <h2>Preset Tasks</h2>
+                    <div id="task-list-content" class="task-list-content">
+                        <div style="text-align: center; color: #666; padding: 20px;">
+                            Loading tasks...
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="grid-cell bottom-right-right">
                 
                 <div class="right-panel-container">
                     
@@ -1257,19 +1272,7 @@
 
             </div>
             
-            <div class="grid-cell bottom-right-right">
-
-                <div class="task-list-container">
-                    <h2>Preset Tasks</h2>
-                    <div id="task-list-content" class="task-list-content">
-                        <div style="text-align: center; color: #666; padding: 20px;">
-                            Loading tasks...
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-            </div> 
+        </div> 
     </div> <div id="vqa-modal-backdrop" class="modal-backdrop">
         <div id="vqa-modal" class="modal">
             <h2>Drone is asking for input</h2>
@@ -2165,7 +2168,7 @@
                 if (question && ws && ws.readyState === WebSocket.OPEN) {
                     ws.send(JSON.stringify({ type: "submit_question", payload: question }));
                     addLog(`Sent VQA Question: ${question}`);
-                    addUserMessage(`VQA Question: ${question}`); // 添加到对话W框
+                    addUserMessage(`${question}`); // 添加到对话W框
                     vqaModalBackdrop.style.display = 'none';
                     vqaModalInput.value = ""; 
                 } else if (!question) {
