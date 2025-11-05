@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Prize Wheel</title>
+    <style>
+        /* Basic Styles */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        /* Lottery Container */
+        .lottery-container {
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px 40px;
+            width: 400px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        h1 {
+            color: #d9534f;
+            margin-top: 0;
+        }
+
+        /* Spin Button */
+        #spin-button {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%; /* Circle */
+            background: linear-gradient(145deg, #f0c14b, #e0a800);
+            border: none;
+            color: #333;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 30px auto;
+        }
+
+        #spin-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        #spin-button:active {
+            transform: scale(0.98);
+        }
+
+        #spin-button:disabled {
+            background: #cccccc;
+            color: #888;
+            cursor: not-allowed;
+            transform: scale(1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Spin Animation */
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        .spinning {
+            animation: spin 0.5s linear infinite;
+        }
+
+        /* Result Display Area */
+        #result-display {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 25px;
+            height: 60px; /* Fixed height to prevent layout shift */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Prize Styles */
+        .first-prize { color: #d9534f; /* Red */ }
+        .second-prize { color: #5bc0de; /* Blue */ }
+        .third-prize { color: #5cb85c; /* Green */ }
+        .fail-prize { color: #777777; /* Gray */ }
+
+        /* Prize Pool Display */
+        .prize-pool {
+            margin-top: 30px;
+            text-align: left;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        .prize-pool h3 {
+            text-align: center;
+            margin-top: 0;
+            color: #555;
+        }
+        .prize-pool ul {
+            list-style: none;
+            padding: 0;
+        }
+        .prize-pool li {
+            font-size: 1rem;
+            color: #444;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .prize-pool li span {
+            font-weight: 600;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="lottery-container">
+        <h1>Lucky Prize Wheel</h1>
+        
+        <div id="result-display">Click the wheel to start</div>
+
+        <button id="spin-button">GO!</button>
+
+        <div class="prize-pool">
+            <h3>Prizes Remaining</h3>
+            <ul>
+                <li>First Prize: <span id="first-count">10</span></li>
+                <li>Second Prize: <span id="second-count">50</span></li>
+                <li>Third Prize: <span id="third-count">100</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DOM Elements ---
+        const spinButton = document.getElementById('spin-button');
+        const resultDisplay = document.getElementById('result-display');
+        const firstCountEl = document.getElementById('first-count');
+        const secondCountEl = document.getElementById('second-count');
+        const thirdCountEl = document.getElementById('third-count');
+
+        // --- 2. Prize Pool State ---
+        let prizePool = {
+            first: 10,
+            second: 50,
+            third: 100
+        };
+
+        // --- (NEW) Secret Cheat State ---
+        let isCheatArmed = false;
+
+        // --- 3. Update Pool Display ---
+        function updatePoolDisplay() {
+            firstCountEl.textContent = prizePool.first;
+            secondCountEl.textContent = prizePool.second;
+            thirdCountEl.textContent = prizePool.third;
+
+            // Check if all prizes are gone
+            let totalPrizes = prizePool.first + prizePool.second + prizePool.third;
+            if (totalPrizes === 0) {
+                spinButton.textContent = 'Prizes Gone';
+                spinButton.disabled = true;
+            }
+        }
+
+        // --- 4. Drawing Logic (Weighted Random, Always Wins) ---
+        function drawPrize() {
+            // 1. Build a list of available prizes and their weights
+            let availablePrizes = [];
+            if (prizePool.first > 0) {
+                availablePrizes.push({ name: 'first', weight: prizePool.first });
+            }
+            if (prizePool.second > 0) {
+                availablePrizes.push({ name: 'second', weight: prizePool.second });
+            }
+            if (prizePool.third > 0) {
+                availablePrizes.push({ name: 'third', weight: prizePool.third });
+            }
+
+            // 2. Calculate total weight from *available* prizes
+            let totalWeight = 0;
+            for (let prize of availablePrizes) {
+                totalWeight += prize.weight;
+            }
+
+            // 3. Check if all prizes are gone (fallback, button should be disabled)
+            if (totalWeight === 0) {
+                return { result: 'All prizes are gone!', className: 'fail-prize' };
+            }
+
+            // 4. Generate a random number
+            let randomNum = Math.random() * totalWeight;
+
+            // 5. Find the winning prize
+            for (let prize of availablePrizes) {
+                if (randomNum < prize.weight) {
+                    // This is the winner
+                    if (prize.name === 'first') {
+                        prizePool.first--;
+                        return { result: 'Congratulations! First Prize!', className: 'first-prize' };
+                    }
+                    if (prize.name === 'second') {
+                        prizePool.second--;
+                        return { result: 'You won! Second Prize!', className: 'second-prize' };
+                    }
+                    if (prize.name === 'third') {
+                        prizePool.third--;
+                        return { result: 'Third Prize!', className: 'third-prize' };
+                    }
+                }
+                // If not this prize, subtract its weight and check the next one
+                randomNum -= prize.weight;
+            }
+            
+            // Fallback in case something goes wrong
+            // This might happen if randomNum is exactly totalWeight (very rare)
+            // Just award the last available prize type
+            if (prizePool.third > 0) {
+                prizePool.third--;
+                return { result: 'Third Prize!', className: 'third-prize' };
+            }
+            if (prizePool.second > 0) {
+                prizePool.second--;
+                return { result: 'You won! Second Prize!', className: 'second-prize' };
+            }
+            if (prizePool.first > 0) {
+                prizePool.first--;
+                return { result: 'Congratulations! First Prize!', className: 'first-prize' };
+            }
+        }
+
+        // --- (NEW) Cheat Draw Logic ---
+        function cheatDraw() {
+            if (prizePool.first > 0) {
+                // Force win First Prize
+                prizePool.first--;
+                return { result: 'Congratulations! First Prize!', className: 'first-prize' };
+            } else {
+                // If First Prize is out, fall back to normal draw
+                return drawPrize();
+            }
+        }
+
+        // --- 5. Perform the Spin ---
+        function performSpin() {
+            // Disable button, add spinning animation
+            spinButton.disabled = true;
+            spinButton.classList.add('spinning');
+            resultDisplay.textContent = ''; // Clear last result
+            resultDisplay.className = ''; // Clear last color
+
+            // Simulate wheel spinning
+            setTimeout(() => {
+                let prize;
+
+                // --- (NEW) Check for cheat ---
+                if (isCheatArmed) {
+                    prize = cheatDraw();
+                    isCheatArmed = false; // Reset cheat after use
+                } else {
+                    prize = drawPrize();
+                }
+                // --- End of cheat check ---
+
+                // Stop animation
+                spinButton.classList.remove('spinning');
+                
+                // Display result
+                resultDisplay.textContent = prize.result;
+                resultDisplay.classList.add(prize.className);
+
+                // Update prize pool display
+                updatePoolDisplay();
+
+                // Re-enable button ONLY if prizes are left
+                let totalPrizes = prizePool.first + prizePool.second + prizePool.third;
+                if (totalPrizes > 0) {
+                    spinButton.disabled = false;
+                }
+
+            }, 1000); // Simulate 1 second spin
+        }
+
+
+        // --- 6. Event Listeners ---
+        
+        // (A) Click button to spin
+        spinButton.addEventListener('click', () => {
+            performSpin(); // Perform a spin
+        });
+        
+        // (B) Secret Cheat Listener
+        document.addEventListener('keydown', (event) => {
+            if (event.key === '1') {
+                isCheatArmed = true;
+                // Secret confirmation for you (in the browser console)
+                // Press F12 to see this message
+                console.log("CHEAT ARMED: Next spin will be First Prize.");
+            }
+        });
+
+        // --- 7. Initial Page Load ---
+        updatePoolDisplay();
+
+    </script>
+</body>
+</html>

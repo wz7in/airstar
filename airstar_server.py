@@ -24,15 +24,16 @@ import queue
 # DINO-X API Tokens
 token_pools_used = [
     # '2ea790b2d4a0798b696c7fb851640bdb',
-    '1dd335327a9b74a20173120abd48304a',
-    '18484bc8d68e36170f419ba4ee828002',
+    # '1dd335327a9b74a20173120abd48304a',
+    # '18484bc8d68e36170f419ba4ee828002',
     'c2fc8378b3cc5d0e8d2accc5fe73ec69',
     '1cdfdedec1463e2e5763b441b6195f38',
     '05462ec0bf5c064a4a3d1e029cad9b82',
-    'a43da2e175c898f55b045c1a0d59bb22'
+    'a43da2e175c898f55b045c1a0d59bb22',
+    'b5b1ecd65c54414c319bf1a0bdb002c6' # main
 ]
 
-token = "1dd335327a9b74a20173120abd48304a"
+token = "c2fc8378b3cc5d0e8d2accc5fe73ec69"
 config = Config(token)
 
 # OpenAI API Key
@@ -149,9 +150,9 @@ class AirStar:
 
     
     def grounding_detection(self, object_name_with_attributes, frame):
-        api_path = "/v2/task/dinox/detection"
+        api_path = "/v2/task/dinox/detection" # /v2/task/grounding_dino/detection
         api_body = {
-            "model": "DINO-X-1.0",
+            "model": "DINO-X-1.0", # GroundingDino-1.5-Pro
             "prompt": {
                 "type":"text",
                 "text":object_name_with_attributes
@@ -250,7 +251,7 @@ class AirStar:
             bbox_corners = np.array((x, y, x+w, y+h)).reshape(2, 2)
             offset = self.check_offset(bbox_corners, img_width)
             
-            if abs(offset) > img_width * 0.1:
+            if abs(offset) > img_width * 0.15:
                 self.send_status({"type": "log", "payload": "Adjusting orientation to target"})
                 self.tello.send_rc_control(0, 0, 0, 0)
                 
@@ -402,11 +403,12 @@ class AirStar:
                 self.keepalive()
 
 
-    def vqa_api(self, question="describe the image"):
+    def vqa_api(self, question="describe the image", is_multi_turn=False):
         self.send_status({"type": "log", "payload": f"VQA requested: '{question}'"})
         
-        # (MODIFIED) 设置 API 名称
-        self.send_status({"type": "current_api", "payload": "vqa_api"})
+        if not is_multi_turn:
+            # (MODIFIED) 设置 API 名称
+            self.send_status({"type": "current_api", "payload": "vqa_api"})
         
         
         # 调用 vqa_api 获取答案
@@ -438,8 +440,9 @@ class AirStar:
         self.send_status({"type": "vqa_result", "question": question, "answer": answer})
         self.send_status({"type": "log", "payload": f"VQA answer: '{answer}'"})
         
-        # (MODIFIED) 清除 API 名称
-        self.send_status({"type": "current_api", "payload": "None"})
+        if not is_multi_turn:
+            # (MODIFIED) 清除 API 名称
+            self.send_status({"type": "current_api", "payload": "None"})
         
         # sleep for read the answer
         time.sleep(5)
@@ -699,7 +702,7 @@ class AirStar:
         self.send_status({"type": "log", "payload": "Taking off..."})
         self.state = 'take off'
         self.takeoff()
-        time.sleep(2) # 等待稳定
+        # time.sleep(2) # 等待稳定
     
     
     def landing_api(self):
