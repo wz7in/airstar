@@ -1,7 +1,6 @@
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
 import asyncio
 import queue # 使用标准库的 queue.Queue
 import os
@@ -11,8 +10,9 @@ from airstar_server import AirStar
 
 app = FastAPI()
 
-# 挂载静态文件服务
-app.mount("/static", StaticFiles(directory="."), name="static")
+@app.get("/static/logo.png", include_in_schema=False)
+async def get_logo():
+    return FileResponse("logo.png")
 
 # HTML 内容将从 index.html 文件加载
 try:

@@ -1,3 +1,4 @@
+import os
 import cv2
 from djitellopy import Tello
 from ultralytics import YOLO
@@ -13,21 +14,9 @@ from dds_cloudapi_sdk.tasks.v2_task import V2Task
 from vit_track import VitTrack
 from gpt import vqa, task_planning
 
-token_pools_used = [
-    '2ea790b2d4a0798b696c7fb851640bdb',
-    '1dd335327a9b74a20173120abd48304a',
-    '18484bc8d68e36170f419ba4ee828002',
-    'c2fc8378b3cc5d0e8d2accc5fe73ec69',
-    '1cdfdedec1463e2e5763b441b6195f38',
-    '05462ec0bf5c064a4a3d1e029cad9b82',
-    'a43da2e175c898f55b045c1a0d59bb22'
-]
 
-token = "2ea790b2d4a0798b696c7fb851640bdb"
-config = Config(token)
+config = Config(os.environ.get("DINO_API_TOKEN", ""))
 
-import os
-os.environ["OPENAI_API_KEY"] = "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"
 
 class AirStar:
     def __init__(self):

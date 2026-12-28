@@ -1,14 +1,11 @@
+import os
 from dds_cloudapi_sdk import Config
 from dds_cloudapi_sdk import Client
 from dds_cloudapi_sdk.image_resizer import image_to_base64
 from dds_cloudapi_sdk.tasks.v2_task import V2Task
 
-token_pools = [
-    "e623f88671b2bd0a6702966b1acfd57c",
-]
 
-token = "e623f88671b2bd0a6702966b1acfd57c"
-config = Config(token)
+config = Config(os.environ.get("DINO_API_TOKEN", ""))
 client = Client(config)
 
 api_path = "/v2/task/dinox/detection"

@@ -1,3 +1,4 @@
+import os
 import openai
 import base64
 import cv2
@@ -6,11 +7,9 @@ from typing import Optional
 from prompt import Prompt
 import json
 
-# set your OpenAI API key as an environment variable for security
-import os
-
-import prompt
-os.environ["OPENAI_API_KEY"] = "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"
+GPT_BASE_URL = os.environ.get("GPT_BASE_URL", "https://kuaipao.ai/v1")
+GPT_MODEL = os.environ.get("GPT_MODEL", "gpt-6.1-sol")
+GPT_API_KEY = os.environ.get("GPT_API_KEY", "")
 
 # --- Helper function to encode a cv2 image (NumPy array) to a Base64 string ---
 def encode_cv2_image_to_base64(image_array: np.ndarray) -> str:
@@ -37,28 +36,26 @@ def encode_cv2_image_to_base64(image_array: np.ndarray) -> str:
     
     return base64_image
 
-# --- Main function to make requests to the GPT-5-mini API ---
 def ask_gpt5mini(
     prompt: str,
     image_array: Optional[np.ndarray] = None,
-    max_tokens: int = 1024
+    max_tokens: int = 8192
 ) -> str:
     """
-    Sends a request to the OpenAI GPT-4o model, supporting either
-    text-only or text-and-image prompts.
+    Sends a text or image request to GPT-6.1 Sol through the Kuaipao gateway.
 
     Args:
         prompt (str): The text prompt or question for the model.
         image_array (Optional[np.ndarray]): An image represented as a NumPy array (from cv2.imread).
-        max_tokens (int): The maximum number of tokens to generate in the response.
+        max_tokens (int): The completion budget, including reasoning tokens.
 
     Returns:
         str: The model's text response or an error message.
     """
+    if not GPT_API_KEY:
+        return "GPT_API_KEY is not configured. Set it in the process environment."
+
     try:
-        # Initialize the OpenAI client.
-        # It automatically reads the API key from the OPENAI_API_KEY environment variable.
-        client = openai.OpenAI()
 
         # Build the message content. The content is a list of parts.
         content = [{"type": "text", "text": prompt}]
@@ -88,26 +85,29 @@ def ask_gpt5mini(
         }]
 
         # Send the request to the API
-        print("Sending request to GPT-4o...")
-        response = client.chat.completions.create(
-            model="gpt-4.1",
-            messages=messages,
-            max_tokens=max_tokens
-        )
+        print(f"Sending request to {GPT_MODEL} via Kuaipao...")
+        with openai.OpenAI(api_key=GPT_API_KEY, base_url=GPT_BASE_URL) as client:
+            response = client.chat.completions.create(
+                model=GPT_MODEL,
+                messages=messages,
+                reasoning_effort="high",
+                max_completion_tokens=max_tokens,
+            )
 
         # Extract and return the response content
-        return response.choices[0].message.content.strip()
+        content = response.choices[0].message.content
+        return content.strip() if content else "Kuaipao API returned no response text."
 
     # Handle specific API errors for better feedback
     except openai.APIConnectionError as e:
-        return f"Failed to connect to OpenAI API: {e}"
+        return f"Failed to connect to Kuaipao API: {str(e).replace(GPT_API_KEY, '[redacted]')}"
     except openai.AuthenticationError:
-        return "OpenAI API key is invalid. Please check your credentials."
+        return "The API rejected GPT_API_KEY. Check the process environment."
     except openai.RateLimitError as e:
-        return f"API request rate limit exceeded: {e}"
+        return f"API request rate limit exceeded: {str(e).replace(GPT_API_KEY, '[redacted]')}"
     # Handle any other exceptions
     except Exception as e:
-        return f"An unexpected error occurred: {e}"
+        return f"An unexpected error occurred: {str(e).replace(GPT_API_KEY, '[redacted]')}"
 
 # draw box 
 def draw_box(image, box, color=(0, 255, 0), thickness=2):
